@@ -28,7 +28,7 @@ test("TC-F02 every custom error in the four ABIs has a plain-English message (UR
       assert.ok(pair.detail.trim().length > 0, `${entry.name} has an empty detail`);
     }
   }
-  assert.ok(checked.length >= 30, `expected the full R15 set, only saw ${checked.length}`);
+  assert.ok(checked.length >= 30, `expected every custom error, only saw ${checked.length}`);
 });
 
 test("TC-F02 messageFor decodes a ContractFunctionRevertedError-shaped custom error", () => {

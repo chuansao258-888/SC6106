@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_role
 from app.db import get_db
-from app.invoices import listing_dict
+from app.invoices import invoice_dict
 from app.models import Invoice, Listing
 from app.risk import load_risk
 
@@ -36,13 +36,7 @@ def list_open_listings(
         risk = load_risk(db, inv, listing.advance_bps, now)
         items.append(
             {
-                **listing_dict(listing),
-                "invoiceNo": inv.invoice_no,
-                "supplier": inv.supplier,
-                "buyer": inv.buyer,
-                "amountCents": int(inv.amount_cents),
-                "issueDate": inv.issue_date.isoformat(),
-                "dueDate": inv.due_date.isoformat(),
+                **invoice_dict(inv, listing),
                 "tenorDays": (inv.due_date - now.date()).days,
                 "risk": risk,
             }

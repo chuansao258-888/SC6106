@@ -248,7 +248,8 @@ def test_TC_A19_listings_marketplace_for_financier_and_admin(client, fake_chain)
         items = response.json()
         assert [i["tokenId"] for i in items] == [2]
         item = items[0]
-        assert item["advanceBps"] == 8000 and item["feeBps"] == 1000
+        assert item["listing"]["advanceBps"] == 8000 and item["listing"]["feeBps"] == 1000
+        assert item["status"] == "Listed"
         assert item["tenorDays"] == 30
         assert item["amountCents"] == 100_000
         assert item["risk"]["grade"] in ("A", "B", "C")

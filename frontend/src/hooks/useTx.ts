@@ -4,7 +4,7 @@
 // 0 waiting for signature -> 1 pending -> 2 confirmed -> 3 indexed (optional).
 
 import { useCallback, useRef, useState } from "react";
-import type { Abi, Address, Hex } from "viem";
+import type { Abi, Address, Hex, TransactionReceipt } from "viem";
 import { usePublicClient, useWriteContract } from "wagmi";
 
 import type { TxPhase } from "@/components/ui/TxDialog";
@@ -19,6 +19,16 @@ export interface TxStep {
   value?: bigint;
 }
 
+export interface RunOptions {
+  /** receives each mined receipt, so callers can read logs (e.g. the new tokenId) */
+  onStep?: (receipt: TransactionReceipt, index: number) => void;
+  /**
+   * Poll the API until the change is visible; resolves false when the index
+   * has not caught up within the window (the tx itself did confirm).
+   */
+  waitIndexed?: () => Promise<boolean>;
+}
+
 export interface UseTxResult {
   active: boolean;
   phase: TxPhase | null;
@@ -27,8 +37,10 @@ export interface UseTxResult {
   steps: string[];
   stepIndex: number;
   finished: boolean;
+  /** finished on chain but the index has not caught up yet */
+  lagged: boolean;
   /** resolves true when the sequence completed; keeps the dialog open on error */
-  run: (steps: TxStep[], opts?: { waitIndexed?: () => Promise<void> }) => Promise<boolean>;
+  run: (steps: TxStep[], opts?: RunOptions) => Promise<boolean>;
   reset: () => void;
 }
 
@@ -42,6 +54,7 @@ export function useTx(): UseTxResult {
   const [stepIndex, setStepIndex] = useState(0);
   const [active, setActive] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [lagged, setLagged] = useState(false);
   // Bumps on reset so a write the user dismissed cannot resurrect the dialog.
   const runId = useRef(0);
 
@@ -53,6 +66,7 @@ export function useTx(): UseTxResult {
     setError(null);
     setStepIndex(0);
     setFinished(false);
+    setLagged(false);
   }, []);
 
   const run = useCallback<UseTxResult["run"]>(
@@ -73,6 +87,7 @@ export function useTx(): UseTxResult {
       setHash(null);
       setError(null);
       setFinished(false);
+      setLagged(false);
       setActive(true);
       setPhase(0);
 
@@ -100,6 +115,8 @@ export function useTx(): UseTxResult {
             });
             return false;
           }
+          opts?.onStep?.(receipt, i);
+          if (stale()) return false;
           setPhase(2);
         } catch (e) {
           if (stale()) return false;
@@ -110,9 +127,14 @@ export function useTx(): UseTxResult {
 
       if (opts?.waitIndexed) {
         try {
-          await opts.waitIndexed();
+          const indexed = await opts.waitIndexed();
           if (stale()) return false;
-          setPhase(3);
+          if (indexed) {
+            setPhase(3);
+          } else {
+            // confirmed on chain; the index simply has not caught up yet
+            setLagged(true);
+          }
         } catch (e) {
           if (stale()) return false;
           setError(messageFor(e));
@@ -126,5 +148,5 @@ export function useTx(): UseTxResult {
     [publicClient, writeContractAsync],
   );
 
-  return { active, phase, hash, error, steps, stepIndex, finished, run, reset };
+  return { active, phase, hash, error, steps, stepIndex, finished, lagged, run, reset };
 }

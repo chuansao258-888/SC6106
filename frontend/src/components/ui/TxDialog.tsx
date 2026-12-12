@@ -25,6 +25,7 @@ export function TxDialog({
   onClose,
   steps,
   stepIndex = 0,
+  lagged = false,
 }: {
   title: string;
   body?: string;
@@ -39,6 +40,8 @@ export function TxDialog({
   /** labels for multi-write sequences (e.g. approve then fund) */
   steps?: string[];
   stepIndex?: number;
+  /** confirmed on chain, but the API index has not caught up within the window */
+  lagged?: boolean;
 }) {
   // UR-03: Escape dismisses once the wallet prompt is gone; during phase 0 the
   // wallet itself owns the cancel action.
@@ -133,7 +136,11 @@ export function TxDialog({
           ) : finished ? (
             <>
               <span className="mr-auto self-center text-sm text-gsuccess">
-                {phase === 3 ? "Done — the ledger updated." : "Done on chain."}
+                {phase === 3
+                  ? "Done — the ledger updated."
+                  : lagged
+                    ? "Confirmed on chain, the index is catching up."
+                    : "Done on chain."}
               </span>
               {onClose && <Btn onClick={onClose}>Done</Btn>}
             </>

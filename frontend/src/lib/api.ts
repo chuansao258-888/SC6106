@@ -37,6 +37,8 @@ export interface ApiRequestOptions {
   form?: FormData;
   /** false skips the Authorization header (API-01..03, API-10, API-12, API-13). */
   auth?: boolean;
+  /** returns the body as a Blob instead of parsed JSON (API-09 PDF). */
+  binary?: boolean;
   signal?: AbortSignal;
 }
 
@@ -78,6 +80,7 @@ export async function apiRequest<T>(path: string, opts: ApiRequestOptions = {}):
   }
 
   if (res.status === 204) return undefined as T;
+  if (opts.binary) return (await res.blob()) as T;
   return (await res.json()) as T;
 }
 

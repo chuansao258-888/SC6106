@@ -270,6 +270,13 @@ already exist).
 - **R18 (2026-12-13, B2 review)**: `/listings` returns the full risk object
   (rules and `limitedHistory`), since the marketplace shows which rules
   fired.
+- **R19 (2026-12-13, F2 review)**: dates on chain are UTC days. The frontend
+  registers issue = 00:00:00 UTC and due = 23:59:59 UTC of the chosen dates,
+  matching the API's validation and the indexer's projection; local midnight
+  east of Greenwich would have stored the previous day.
+- **R20 (2026-12-13, F2 review)**: `/listings` items use the same invoice
+  serializer as `/invoices` (listing nested under `listing`) plus `risk` and
+  `tenorDays`, so the frontend has one invoice type.
 
 ## 11. Open questions
 

@@ -14,9 +14,15 @@ export function SiteHeader() {
             shared receivables registry
           </span>
         </Link>
-        <div className="ml-auto">
+        <nav className="ml-auto flex items-center gap-1">
+          <Link
+            href="/metrics"
+            className="inline-flex h-9 items-center rounded-full px-3 text-sm text-gtext2 transition-colors hover:bg-galt hover:text-gtext no-underline"
+          >
+            Metrics
+          </Link>
           <ConnectWallet />
-        </div>
+        </nav>
       </div>
     </header>
   );
