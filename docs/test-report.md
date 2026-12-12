@@ -1,0 +1,279 @@
+# InvoiceChain — Test and Evaluation Report
+
+Status: PLANNED (2026-12-12). Test plan complete. Only the skeleton suites have run (commit `c85d53c`); every other case is `NOT RUN`.
+
+> This document owns `TC-` and `BUG-` IDs. Requirements and metrics come from the [PRD](prd.md); designs and
+> threats from the [Tech Spec](tech-spec.md). Results are filled only from real runs, each tagged with commit,
+> environment and date.
+
+---
+
+## 1. Overview and Environment
+
+### 1.1 Scope
+
+| In scope | Out of scope |
+|---|---|
+| Four contracts (unit, integration, fuzz, invariant), static analysis, gas | Mainnet, real fiat or KYC providers |
+| Backend API, auth, hashing, indexer | Load beyond prototype volume (> 10k invoices) |
+| Frontend P0 flows with MetaMask | Mobile browsers |
+| Scenario suite on Sepolia + Render | Formal verification |
+| User testing (SUS) | |
+
+### 1.2 Environment
+
+| Item | Value |
+|---|---|
+| Commit under test | `c85d53c` (skeleton only), to be updated at each run |
+| Local chain | Hardhat 3.25.0 simulated network (EDR), chain 31337 |
+| Test network | Sepolia 11155111 · addresses: *not deployed yet* |
+| Contract addresses / explorer | *pending P1*: `contracts/deployments/sepolia.json` |
+| Frontend URL | *pending P4* |
+| API URL | *pending P4* |
+| Toolchain | solc 0.8.28 · Node 24.13.1 · Python 3.12 (uv) · pytest · Next.js 16.5.1 |
+| Static analysis | Slither (version recorded at first run) |
+
+### 1.3 Entry and exit criteria
+
+**Entry**: code for the phase is merged; contracts compile without warnings; the environment table above is filled in.
+
+**Exit (sign-off)** — all must hold:
+1. 100 % of P0 test cases pass; P1 failures are documented with a workaround.
+2. Contract coverage ≥ 95 % lines and ≥ 85 % branches (NFR-07).
+3. No open High or Medium Slither finding without a written verdict.
+4. M-01 = 100 % and M-02 = 0 % on Sepolia.
+5. No open defect of severity S1/S2.
+
+---
+
+## 2. Summary
+
+| Suite | Cases planned | Run | Passed | Failed | Coverage (line / branch) |
+|---|---|---|---|---|---|
+| Contracts (TC-C) | 32 | 1 | 1 | 0 | NOT RUN |
+| Backend (TC-A) | 14 | 10 (skeleton unit tests) | 10 | 0 | NOT RUN |
+| End-to-end (TC-E) | 8 | 0 | — | — | — |
+| Scenarios (TC-S) | 8 | 0 | — | — | — |
+| User testing (TC-U) | 1 study | 0 | — | — | — |
+
+Verdict: not yet assessable (P0 skeleton only).
+
+---
+
+## 3. Unit and Integration Tests — Smart Contracts
+
+Tool: Hardhat 3 node:test + viem (TypeScript) and Solidity tests for fuzz/invariant. Command: `cd contracts && npx hardhat test --coverage`.
+
+| ID | Contract | Case | Req / Threat | Result |
+|---|---|---|---|---|
+| TC-C01 | MockStablecoin | Faucet mints 1,000,000.00 tSGD; second call within 24 h reverts `FaucetCooldown` | FR-19 | **PASS** (`c85d53c`, local, 2026-12-12) |
+| TC-C02 | MockStablecoin | Faucet available again after 24 h (time travel) | FR-19 | NOT RUN |
+| TC-C03 | ParticipantRegistry | Admin onboards each role; event emitted | FR-02 | NOT RUN |
+| TC-C04 | ParticipantRegistry | Non-admin onboard reverts | FR-02, SR-01 | NOT RUN |
+| TC-C05 | ParticipantRegistry | Double onboard / same UEN+role reverts | FR-02 | NOT RUN |
+| TC-C06 | ParticipantRegistry | Suspended participant fails `isActive` | FR-03 | NOT RUN |
+| TC-C07 | InvoiceRegistry | Register mints to supplier with correct stored fields and key | FR-05 | NOT RUN |
+| TC-C08 | InvoiceRegistry | Key is computed from registry UEN hashes, and matches `backend/app/hashing.py` for a fixed vector | SR-10, TH-04 | NOT RUN |
+| TC-C09 | InvoiceRegistry | Duplicate key reverts `DuplicateInvoice` (different docHash, amount and dates) | FR-05, TH-01, TH-02 | NOT RUN |
+| TC-C10 | InvoiceRegistry | Inactive buyer, zero amount, past due date revert | FR-05 | NOT RUN |
+| TC-C11 | InvoiceRegistry | Only the named buyer can confirm or reject | FR-06, FR-07 | NOT RUN |
+| TC-C12 | InvoiceRegistry | `setStatus` / `recordDefault` without `POOL_ROLE` revert | TH-06 | NOT RUN |
+| TC-C13 | InvoiceRegistry | Direct `transferFrom` by the owner reverts (restricted transfers) | TH-06 | NOT RUN |
+| TC-C14 | InvoiceRegistry | Cancel / reject frees the key; re-register succeeds | FR-07, FR-08 | NOT RUN |
+| TC-C15 | InvoiceRegistry | Cancel after Listed reverts `InvalidStatus` | FR-08 | NOT RUN |
+| TC-C16 | InvoiceRegistry | Register reverts while paused | FR-14 | NOT RUN |
+| TC-C17 | FinancingPool | List with valid terms; invalid terms (0 advance, sum > 100 %) revert | FR-09 | NOT RUN |
+| TC-C18 | FinancingPool | Delist returns to Confirmed | FR-10 | NOT RUN |
+| TC-C19 | FinancingPool | Fund transfers advance to supplier and token to financier | FR-11 | NOT RUN |
+| TC-C20 | FinancingPool | Fund by non-financier / suspended financier reverts | FR-11, SR-01 | NOT RUN |
+| TC-C21 | FinancingPool | Fund after due date reverts | FR-11 | NOT RUN |
+| TC-C22 | FinancingPool | Second fund on the same listing reverts | TH-13 | NOT RUN |
+| TC-C23 | FinancingPool | Repay splits F into financierShare and supplierRemainder exactly | FR-12 | NOT RUN |
+| TC-C24 | FinancingPool | Repay works while paused | FR-12, SR-03 | NOT RUN |
+| TC-C25 | FinancingPool | Reentrant malicious token cannot double-pay | TH-07 | NOT RUN |
+| TC-C26 | FinancingPool | Default before due + grace reverts; after succeeds; count +1 | FR-13 | NOT RUN |
+| TC-C27 | FinancingPool | Only token holder may declare default | FR-13 | NOT RUN |
+| TC-C28 | FinancingPool | Grace period setter bounds and access | FR-13 | NOT RUN |
+| TC-C29 | FinancingPool | Pause blocks list / fund | FR-14 | NOT RUN |
+| TC-C30 | FinancingPool | **Fuzz**: for all F, advanceBps, feeBps within bounds, shares sum to F and none is negative | TH-08 | NOT RUN |
+| TC-C31 | System | **Invariant**: a key with a Financed / Repaid / Defaulted token is never free | M-01 | NOT RUN |
+| TC-C32 | System | Full lifecycle integration: onboard → register → confirm → list → fund → repay | FR-02–FR-12 | NOT RUN |
+
+---
+
+## 4. Performance and Cost
+
+### 4.1 Gas (NFR-01, M-05)
+
+Measured with the Hardhat gas reporter on the local network. USD cost is computed at a stated gas price and ETH price, both dated.
+
+| Transaction | Target | Min | Avg | Max | USD @ — gwei, ETH $— (date) |
+|---|---|---|---|---|---|
+| onboard | — | TBD | TBD | TBD | TBD |
+| register | ≤ 250k | TBD | TBD | TBD | TBD |
+| confirm | — | TBD | TBD | TBD | TBD |
+| list | — | TBD | TBD | TBD | TBD |
+| fund | ≤ 200k | TBD | TBD | TBD | TBD |
+| repay | ≤ 150k | TBD | TBD | TBD | TBD |
+| **Lifecycle total** | < 600k | | TBD | | TBD |
+
+### 4.2 Service performance
+
+| Measure | Target | Method | Result |
+|---|---|---|---|
+| API p95, list endpoints, 1,000 invoices | ≤ 500 ms (NFR-02) | `hey`/`k6` 200 requests against warm Render instance | TBD |
+| Indexer lag | ≤ 30 s (NFR-03) | `/metrics` lag sampled every 10 s over 1 h | TBD |
+| Cold start | ≤ 60 s documented (NFR-04) | First request after 20 min idle, 5 samples | TBD |
+| Registration → funds received | < 10 min (M-03) | Block timestamps in TC-S01 | TBD |
+
+---
+
+## 5. Security Analysis
+
+### 5.1 Static analysis
+
+| Tool | Version | Command | High | Medium | Low | Info |
+|---|---|---|---|---|---|---|
+| Slither | TBD | `slither contracts/ --hardhat-ignore-compile` | NOT RUN | | | |
+
+### 5.2 Triage
+
+| Finding | Severity | Verdict (fixed / false positive / accepted) | Reason | Commit |
+|---|---|---|---|---|
+| — | — | — | — | — |
+
+### 5.3 Manual checklist against the threat model
+
+| Threat | Control verified by | Result |
+|---|---|---|
+| TH-01 – TH-05 | TC-C08, TC-C09, TC-S02 – TC-S05 | NOT RUN |
+| TH-06 | TC-C12, TC-C13 | NOT RUN |
+| TH-07 | TC-C25 | NOT RUN |
+| TH-08 | TC-C30 | NOT RUN |
+| TH-09 | Review: admin cannot move funds or edit invoices | NOT RUN |
+| TH-10 – TH-12 | TC-A05 – TC-A10, TC-A03 | NOT RUN |
+| TH-13 | TC-C22 | NOT RUN |
+
+---
+
+## 6. API and End-to-End Tests
+
+### 6.1 Backend (pytest)
+
+| ID | Case | Req / Threat | Result |
+|---|---|---|---|
+| TC-A01 | `/health` returns ok | API-13 | **PASS** (`c85d53c`, local, 2026-12-12) |
+| TC-A02 | Invoice-number variants (`" inv-000123 "`, `INV/123`, `inv_123`, `INV 0123`, `Inv.123`) normalise to `INV123`; same key across UEN case/spacing; different buyer → different key; any PDF byte changes `docHash`; empty number rejected | FR-04, TH-03 | **PASS**: 9 tests (`c85d53c`, local, 2026-12-12) |
+| TC-A03 | Non-PDF, fake `%PDF` MIME, > 5 MB rejected 422 | SR-09, TH-12 | NOT RUN |
+| TC-A04 | Prepare with an active key → 409 and a `duplicate_attempts` row | FR-04, M-01 | NOT RUN |
+| TC-A05 | SIWE happy path returns JWT with role | FR-01 | NOT RUN |
+| TC-A06 | Reused / expired nonce rejected | SR-08, TH-10 | NOT RUN |
+| TC-A07 | Wrong domain or chain in SIWE message rejected | SR-08, TH-10 | NOT RUN |
+| TC-A08 | Admin-only endpoints return 403 for other roles | API-04/05 | NOT RUN |
+| TC-A09 | Indexer: replaying the same block range twice gives identical state | FR-15 | NOT RUN |
+| TC-A10 | Document endpoint denies non-parties | TH-11 | NOT RUN |
+| TC-A11 | Risk score rules fire as specified | FR-17 | NOT RUN |
+| TC-A12 | Metrics endpoint values match DB fixtures | FR-18 | NOT RUN |
+| TC-A13 | Error body follows the `{error:{code,message,details}}` shape | API | NOT RUN |
+| TC-A14 | Render-style `postgres://` URL is rewritten to the psycopg dialect | NFR-06 | NOT RUN |
+
+### 6.2 End-to-end (deployed: Render + Sepolia + MetaMask)
+
+| ID | Journey | Evidence to record | Result |
+|---|---|---|---|
+| TC-E01 | Sign in per role; wrong-network prompt | Screenshot | NOT RUN |
+| TC-E02 | Admin onboards supplier, buyer, financier | Tx hashes | NOT RUN |
+| TC-E03 | Supplier uploads and registers | Tx hash, indexed within lag | NOT RUN |
+| TC-E04 | Buyer confirms; supplier lists | Tx hashes | NOT RUN |
+| TC-E05 | Financier funds; balances change | Tx hash, balances before/after | NOT RUN |
+| TC-E06 | Buyer repays; split received | Tx hash, balances | NOT RUN |
+| TC-E07 | Default after grace (short-grace deployment) | Tx hash | NOT RUN |
+| TC-E08 | Admin pause; register blocked, repay works | Tx hashes | NOT RUN |
+
+---
+
+## 7. Scenario and Impact Evaluation
+
+### 7.1 Scenarios (scripted, repeatable on Sepolia)
+
+| ID | Scenario | Expected | Observed | Result |
+|---|---|---|---|---|
+| TC-S01 | Happy path end to end | Repaid; every transition has an event | — | NOT RUN |
+| TC-S02 | Re-register same invoice with a re-saved PDF | `DuplicateInvoice` | — | NOT RUN |
+| TC-S03 | Re-register with amount + 0.01 and a new due date | `DuplicateInvoice` | — | NOT RUN |
+| TC-S04 | Re-register with invoice number `inv-0007` vs `INV7` | `DuplicateInvoice` | — | NOT RUN |
+| TC-S05 | Fund an invoice the buyer never confirmed | Revert `InvalidStatus` | — | NOT RUN |
+| TC-S06 | Fund by an address that is not a financier | Revert `NotActive` | — | NOT RUN |
+| TC-S07 | Default after due + grace | Defaulted; buyer count +1 | — | NOT RUN |
+| TC-S08 | System paused | Register/list/fund revert; repay succeeds | — | NOT RUN |
+
+### 7.2 Metrics (PRD §2.1)
+
+| Metric | Baseline | Target | Measured | Verdict |
+|---|---|---|---|---|
+| M-01 duplicates rejected | undetectable | 100 % | TBD (TC-S02–S04) | — |
+| M-02 unconfirmed invoices fundable | — | 0 % | TBD (TC-S05) | — |
+| M-03 registration → funds | days–weeks (E6) | < 10 min | TBD | — |
+| M-04 verification contacts | ≥ 1 (E6) | 0 | TBD (process comparison) | — |
+| M-05 lifecycle gas | — | < 600k | TBD | — |
+| M-06 SUS | — | ≥ 70 | TBD | — |
+| M-07 transitions with events | — | 100 % | TBD | — |
+
+### 7.3 User testing (TC-U01)
+
+Plan: ≥ 5 participants (record profile: finance background yes/no, crypto experience yes/no). Each completes four
+tasks on the deployed app: register an invoice (supplier), confirm it (buyer), fund it (financier), and find the
+invoice timeline. Then the standard 10-item SUS questionnaire plus two open questions. Record the completion
+rate per task, the time per task, the SUS mean and SD, notable quotes, and the changes made as a result.
+
+| Participants | Task completion | SUS mean (SD) | Changes made |
+|---|---|---|---|
+| NOT RUN | | | |
+
+---
+
+## 8. Traceability Matrix
+
+| Requirement | Design | Tests | Result |
+|---|---|---|---|
+| FR-01 wallet sign-in | Tech Spec §4 API-01/02, §5.1 | TC-A05–A07, TC-E01 | NOT RUN |
+| FR-02/03 onboarding | §2.2 | TC-C03–C06, TC-E02 | NOT RUN |
+| FR-04 prepare | §3, API-06, §5.2 | TC-A02 (**PASS**), TC-A03, TC-A04 | partial |
+| FR-05 register | §2.3 | TC-C07–C10, TC-E03 | NOT RUN |
+| FR-06/07 confirm / reject | §2.3 | TC-C11, TC-C14, TC-E04 | NOT RUN |
+| FR-08 cancel | §2.3 | TC-C14, TC-C15 | NOT RUN |
+| FR-09/10 list / delist | §2.4 | TC-C17, TC-C18 | NOT RUN |
+| FR-11 fund | §2.4, §5.3 | TC-C19–C22, TC-E05 | NOT RUN |
+| FR-12 repay | §2.4 | TC-C23, TC-C24, TC-E06 | NOT RUN |
+| FR-13 default | §2.4 | TC-C26–C28, TC-E07 | NOT RUN |
+| FR-14 pause | §2.4, §2.6 | TC-C16, TC-C29, TC-E08 | NOT RUN |
+| FR-15 indexer | §3.2 | TC-A09 | NOT RUN |
+| FR-17 risk | §3.3 | TC-A11 | NOT RUN |
+| FR-18 metrics | API-12 | TC-A12 | NOT RUN |
+| FR-19 faucet | §2.5 | TC-C01 (**PASS**), TC-C02 | partial |
+| SR-10 registry UENs | §2.3, ADR-002 | TC-C08 | NOT RUN |
+| M-01 / M-02 | §2.3, §2.6 | TC-S02–S05, TC-C31 | NOT RUN |
+
+---
+
+## 9. Defects and Known Limitations
+
+### 9.1 Defects
+
+| ID | Severity (S1–S4) | Found in | Description | Status | Fix commit |
+|---|---|---|---|---|---|
+| — | — | — | None recorded yet | — | — |
+
+### 9.2 Known limitations (design-level, from PRD §8 and Tech Spec §8)
+
+- Deterministic invoice key allows membership tests by someone who already knows the supplier/buyer/invoice-number triple (ADR-002).
+- Supplier–buyer collusion is not technically preventable.
+- Reorgs deeper than 3 blocks are not handled by the indexer (§3.2).
+- The indexer pauses while the free Render instance sleeps (ADR-003).
+- The flat fee does not reflect tenor (ADR-004).
+
+---
+
+## 10. Sign-off
+
+Not signed off. To be completed after P4 against the exit criteria in §1.3, with the commit hash, date and verdict.

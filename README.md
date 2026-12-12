@@ -4,7 +4,7 @@ Enterprise invoice-finance DApp (SC6106 group project). A shared on-chain regist
 one canonical identity, so it **cannot be financed twice**. The buyer confirms each invoice from its own wallet,
 and financing and repayment settle atomically in smart contracts.
 
-See [`docs/requirements.md`](docs/requirements.md) for the problem analysis, requirements and design baseline.
+Documentation: [PRD](docs/prd.md) (what and why) · [Tech Spec](docs/tech-spec.md) (how) · [Test Report](docs/test-report.md) (evidence). Index: [`docs/`](docs/README.md).
 
 ## Repository layout
 
@@ -14,7 +14,7 @@ See [`docs/requirements.md`](docs/requirements.md) for the problem analysis, req
 | `backend/` | Python 3.12, FastAPI, SQLAlchemy, web3.py, managed with `uv` |
 | `frontend/` | Next.js (App Router), wagmi, viem, Tailwind |
 | `render.yaml` | Render Blueprint: API + web + Postgres |
-| `docs/` | Brief, requirements, report material |
+| `docs/` | Brief, PRD, Tech Spec, Test Report, archive |
 
 ## Local development
 

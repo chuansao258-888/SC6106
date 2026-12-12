@@ -1,5 +1,7 @@
 # InvoiceChain — Requirements & Design Baseline
 
+Status: ARCHIVED (2026-12-12): superseded by [`../prd.md`](../prd.md) and [`../tech-spec.md`](../tech-spec.md).
+
 > SC6106 Group Project · Enterprise Financial DApp
 > Theme: blockchain-based supply-chain / invoice finance that prevents **double financing** of SME receivables.
 > Status: working baseline. Sections map to the brief (§1 problem, §3 mandatory features, §5 deliverables, §6 rubric).
