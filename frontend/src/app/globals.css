@@ -1,26 +1,148 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Genesis — editorial precision design system (Approved Demo baseline, 2026-12-12) */
+
+@font-face {
+  font-family: "General Sans";
+  src: url("/fonts/general-sans-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  font-style: normal;
+}
+@font-face {
+  font-family: "General Sans";
+  src: url("/fonts/general-sans-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+  font-style: normal;
+}
+@font-face {
+  font-family: "General Sans";
+  src: url("/fonts/general-sans-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+  font-style: normal;
+}
+@font-face {
+  font-family: "General Sans";
+  src: url("/fonts/general-sans-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  font-style: normal;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@theme {
+  --font-display: "General Sans", "DM Sans", sans-serif;
+  --font-body: "General Sans", "DM Sans", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "JetBrains Mono", monospace;
+  --font-sans: var(--font-body);
+
+  /* indigo is interactive-only */
+  --color-gp: #6366f1;
+  --color-gp-hover: #4f46e5;
+  --color-gp-soft: #eef0fe;
+
+  --color-gbg: #fafafa;
+  --color-gsurface: #ffffff;
+  --color-gborder: #e8e8ec;
+  --color-galt: #f3f3f5;
+
+  --color-gtext: #0a0a0a;
+  --color-gtext2: #6b6b6b;
+  --color-gneutral: #9c9c9c;
+
+  --color-ggreen: #20970b;
+  --color-gsuccess: #10b981;
+  --color-gwarning: #f59e0b;
+  --color-gerror: #ef4444;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-gbg);
+  color: var(--color-gtext);
+  font-family: var(--font-body);
+  scrollbar-gutter: stable;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  min-height: 100vh;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.dot-grid {
+  background-image: radial-gradient(circle, #d9d9e0 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.strip-track {
+  position: relative;
+  height: 2px;
+  background: var(--color-gborder);
+}
+.strip-fill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  background: var(--color-gp);
+  transition: width 0.3s ease;
+}
+.strip-node {
+  position: absolute;
+  top: 50%;
+  translate: -50% -50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--color-gsurface);
+  border: 2px solid var(--color-gborder);
+}
+.strip-node[data-done="true"] {
+  background: var(--color-gp);
+  border-color: var(--color-gp);
+}
+.strip-node[data-head="true"] {
+  width: 12px;
+  height: 12px;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+}
+
+.stamp {
+  display: inline-block;
+  font-family: var(--font-display);
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  padding: 0.1em 0.55em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  rotate: -2deg;
+}
+
+.lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  border-color: var(--color-gp) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip-fill, .lift { transition: none; }
+  .lift:hover { transform: none; }
 }
