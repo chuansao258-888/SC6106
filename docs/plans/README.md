@@ -1,5 +1,7 @@
 # Plans
 
+Status: IN REVIEW (2026-12-12)
+
 | Plan | Purpose | Status |
 |---|---|---|
 | [docs-governance.md](docs-governance.md) | Full-mode documentation conformance (`DOC-G01`–`DOC-G07`) | PLANNED |

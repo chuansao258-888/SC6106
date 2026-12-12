@@ -1,11 +1,15 @@
 # Documentation
 
+Status: IN REVIEW (2026-12-12)
+
 | Document | Purpose | Status |
 |---|---|---|
 | [prd.md](prd.md) | What and why: problem evidence, goals and metrics, roles, requirements, pages | IN REVIEW |
 | [tech-spec.md](tech-spec.md) | How: architecture, contracts, data model, API, sequences, threat model, ADRs | IN REVIEW |
 | [test-report.md](test-report.md) | Evidence: test plan, results, gas, security, scenarios, traceability, sign-off | PLANNED |
 | [SC6106 Group Project.docx](SC6106%20Group%20Project.docx) | Assignment brief (source) | — |
+| [architecture/](architecture/README.md) | Module contracts: current-truth rules (e.g. `DOC-G`) | — |
+| [plans/](plans/README.md) | One plan per feature or phase (temporary) | — |
 | [archive/](archive/README.md) | Superseded documents | — |
 
 ID ownership: the PRD owns `G-` `M-` `FR-` `NFR-` `SR-` `UR-`; the Tech Spec owns `ADR-` `API-` `TH-`; the

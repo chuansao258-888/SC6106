@@ -1,5 +1,7 @@
 # Architecture — current truth
 
+Status: IN REVIEW (2026-12-12)
+
 | Document | Owns | Status |
 |---|---|---|
 | [documentation.md](documentation.md) | `DOC-G01`–`DOC-G07` repository documentation rules | IN REVIEW |

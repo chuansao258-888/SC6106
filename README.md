@@ -1,5 +1,7 @@
 # InvoiceChain
 
+Status: IN REVIEW (2026-12-12)
+
 Enterprise invoice-finance DApp (SC6106 group project). A shared on-chain registry gives each SME receivable
 one canonical identity, so it **cannot be financed twice**. The buyer confirms each invoice from its own wallet,
 and financing and repayment settle atomically in smart contracts.
@@ -14,7 +16,8 @@ Documentation: [PRD](docs/prd.md) (what and why) · [Tech Spec](docs/tech-spec.m
 | `backend/` | Python 3.12, FastAPI, SQLAlchemy, web3.py, managed with `uv` |
 | `frontend/` | Next.js (App Router), wagmi, viem, Tailwind |
 | `render.yaml` | Render Blueprint: API + web + Postgres |
-| `docs/` | Brief, PRD, Tech Spec, Test Report, archive |
+| `docs/` | Documentation tree (index below) |
+| `scripts/` | Repository tooling (`check_docs.py` doc lint) |
 
 ## Local development
 
@@ -33,6 +36,20 @@ cd backend && cp .env.example .env && uv sync && uv run uvicorn app.main:app --r
 # 4. frontend (http://localhost:3000)
 cd frontend && cp .env.example .env.local && npm ci && npm run dev
 ```
+
+## Documentation map
+
+| Document | Owns |
+|---|---|
+| [`docs/README.md`](docs/README.md) | Index and ID ownership table |
+| [`docs/prd.md`](docs/prd.md) | `G-` `M-` `FR-` `NFR-` `SR-` `UR-` |
+| [`docs/tech-spec.md`](docs/tech-spec.md) | `ADR-` `API-` `TH-` |
+| [`docs/test-report.md`](docs/test-report.md) | `TC-` `BUG-` |
+| [`docs/architecture/`](docs/architecture/README.md) | Module contracts; `DOC-G01`–`DOC-G07` |
+| [`docs/plans/`](docs/plans/README.md) | Feature plans (temporary) |
+| [`docs/archive/`](docs/archive/README.md) | Superseded documents |
+
+Check the tree: `python scripts/check_docs.py` (exits non-zero on any `DOC-G` violation).
 
 ## Deployment
 
