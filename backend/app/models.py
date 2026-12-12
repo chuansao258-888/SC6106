@@ -1,4 +1,4 @@
-"""SQLAlchemy models for Tech Spec §3.1 (+ R9 chain_events.gas_used)."""
+"""SQLAlchemy models for Tech Spec §3.1 (plus chain_events.gas_used)."""
 
 from datetime import date, datetime
 from decimal import Decimal
@@ -31,10 +31,13 @@ class Participant(Base):
 
     address: Mapped[str] = mapped_column(Text, primary_key=True)
     role: Mapped[str] = mapped_column(Text, nullable=False)
-    uen: Mapped[str] = mapped_column(Text, nullable=False)
+    # scripted onboarding reaches the chain without a profile row, so the indexer
+    # can create participants with no uen/name.
+    uen: Mapped[str | None] = mapped_column(Text)
     uen_hash: Mapped[str] = mapped_column(Text, nullable=False)
-    name: Mapped[str] = mapped_column(Text, nullable=False)
+    name: Mapped[str | None] = mapped_column(Text)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    onboarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -68,7 +71,8 @@ class Invoice(Base):
     amount_cents: Mapped[Decimal] = mapped_column(Numeric, nullable=False)
     issue_date: Mapped[date] = mapped_column(Date, nullable=False)
     due_date: Mapped[date] = mapped_column(Date, nullable=False)
-    doc_hash: Mapped[str] = mapped_column(Text, ForeignKey("invoice_documents.doc_hash"))
+    # no FK — a scripted registration carries a doc_hash whose PDF was never uploaded.
+    doc_hash: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, nullable=False)
     registered_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
@@ -109,6 +113,7 @@ class ChainEvent(Base):
 
 class InvoiceDraft(Base):
     __tablename__ = "invoice_drafts"
+    __table_args__ = (UniqueConstraint("supplier", "invoice_key", name="uq_invoice_drafts_supplier_key"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     invoice_key: Mapped[str] = mapped_column(Text, nullable=False)
@@ -146,3 +151,4 @@ class IndexerState(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     last_block: Mapped[int | None] = mapped_column(BigInteger)
+    last_block_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

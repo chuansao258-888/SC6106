@@ -6,6 +6,8 @@ BACKEND_ROOT = Path(__file__).resolve().parents[1]
 os.environ["DATABASE_URL"] = (
     "postgresql+psycopg://invoicechain:invoicechain@localhost:5432/invoicechain_test"
 )
+# API tests drive Indexer manually; the FastAPI lifespan must not poll a real RPC.
+os.environ["INDEXER_ENABLED"] = "false"
 
 import pytest
 from alembic.config import Config as AlembicConfig
@@ -133,3 +135,29 @@ def bearer(token: str) -> dict:
 @pytest.fixture
 def account():
     return Account.create()
+
+
+def sign_in_as_role(client, role: str, *, admin: bool = False, fake_chain=None) -> tuple:
+    """Create a wallet with an active participants row (or a chain admin) and return (account, headers)."""
+    from app.db import SessionLocal
+    from app.models import Participant
+
+    acct = Account.create()
+    address = acct.address.lower()
+    with SessionLocal() as session:
+        session.add(
+            Participant(
+                address=address,
+                role=role if role != "admin" else "supplier",
+                uen=address,
+                uen_hash="0x" + address[2:].ljust(64, "0"),
+                name=role.title(),
+                active=True,
+            )
+        )
+        session.commit()
+    if admin and fake_chain is not None:
+        fake_chain.admins.add(address)
+    response = sign_in(client, acct)
+    assert response.status_code == 200
+    return acct, bearer(response.json()["token"])

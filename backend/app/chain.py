@@ -1,4 +1,4 @@
-"""Read-only chain access over the exported ABIs (Tech Spec §2, plan R6)."""
+"""Read-only chain access over the exported ABIs (Tech Spec §2)."""
 
 import json
 from functools import lru_cache

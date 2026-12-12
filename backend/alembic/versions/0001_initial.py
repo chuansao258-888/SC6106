@@ -1,4 +1,4 @@
-"""initial schema (Tech Spec 3.1 + R9)
+"""initial schema (Tech Spec 3.1 plus gas_used)
 
 Revision ID: 0001_initial
 Revises:
@@ -85,7 +85,7 @@ def upgrade() -> None:
         sa.Column("name", sa.Text(), nullable=False),
         sa.Column("token_id", sa.Numeric(), nullable=True),
         sa.Column("args", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
-        # R9: per-tx gas from the receipt, for M-05 in /metrics.
+        # per-tx gas from the receipt, for M-05 in /metrics.
         sa.Column("gas_used", sa.BigInteger(), nullable=True),
         sa.PrimaryKeyConstraint("tx_hash", "log_index"),
     )

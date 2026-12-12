@@ -262,6 +262,14 @@ already exist).
   buyer on chain (same helper as R6) and returns 422 `INVALID_FIELDS` when
   the buyer is not an active Buyer, so a key is never computed against a
   zero hash.
+- **R17 (2026-12-13, B1 review)**: the indexer projects anything on chain,
+  including scripted registrations with no PDF and participants without an
+  API profile: `participants.uen/name` nullable plus `onboarded_at`, no
+  foreign key from `invoices.doc_hash`, `indexer_state.last_block_time`,
+  drafts unique per (supplier, key). Local stack runs `CONFIRMATIONS=0`.
+- **R18 (2026-12-13, B2 review)**: `/listings` returns the full risk object
+  (rules and `limitedHistory`), since the marketplace shows which rules
+  fired.
 
 ## 11. Open questions
 

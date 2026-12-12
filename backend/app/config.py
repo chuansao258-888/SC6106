@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     jwt_ttl_minutes: int = 60
     contract_addresses: dict[str, str] = {}
     start_block: int = 0
+    indexer_enabled: bool = True
+    confirmations: int = 3
+    indexer_poll_seconds: float = 10.0
+    indexer_batch_blocks: int = 2000
 
     @field_validator("database_url")
     @classmethod

@@ -1,5 +1,6 @@
-"""SIWE auth (API-01/02/03) and JWT dependencies (Tech Spec §4, §5.1, TH-10, plan R6)."""
+"""SIWE auth (API-01/02/03) and JWT dependencies (Tech Spec §4, §5.1, TH-10)."""
 
+import logging
 import secrets
 import string
 from datetime import UTC, datetime, timedelta
@@ -20,6 +21,7 @@ from app.models import AuthNonce, Participant
 
 router = APIRouter()
 settings = get_settings()
+logger = logging.getLogger(__name__)
 
 NONCE_TTL = timedelta(minutes=5)
 NONCE_LENGTH = 32
@@ -73,13 +75,14 @@ def _expected_domain() -> str:
 
 
 def _resolve_role(address: str, db: Session, chain: ChainReader) -> str:
-    # Ruling R6: chain KYC_ADMIN_ROLE wins; otherwise the active participants row; else none.
+    # chain KYC_ADMIN_ROLE wins; otherwise the active participants row; else none.
     # A failing chain read falls back to no admin rather than granting or blocking sign-in.
     try:
         if chain.has_kyc_admin(address):
             return "admin"
-    except Exception:  # noqa: BLE001, S110 — RPC outage must not block sign-in; admin is only widened here
-        pass
+    except Exception:  # noqa: BLE001 — RPC outage must not block sign-in; admin is only widened here
+        # Never log tokens or signatures; the address alone identifies the failed check.
+        logger.warning("chain admin check failed for %s; falling back to the participants row", address)
     row = db.get(Participant, address)
     if row is not None and row.active:
         return row.role

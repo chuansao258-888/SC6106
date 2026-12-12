@@ -311,11 +311,19 @@ for timelines.
 
 Addresses are stored lowercase hex. Amounts are `numeric` cents (never floats).
 
+The indexer must be able to project anything that happens on chain, including invoices registered by a script
+(no uploaded PDF) and participants onboarded without an API profile. So `participants.uen` / `name` are
+nullable and `participants.onboarded_at` holds the onboarding block time; `invoices.doc_hash` has no foreign
+key to `invoice_documents`; `invoices.invoice_no` is filled from the supplier's draft with the same key, or left
+`NULL`; `invoice_drafts` is unique per (supplier, invoice_key); `chain_events.gas_used` holds the receipt gas of
+the transaction (M-05); `indexer_state.last_block_time` feeds the lag metric.
+
 ### 3.2 Indexer
 
 - Runs as an asyncio background task in the API process. A separate worker would cost a second Render service (ADR-003).
 - Every 10 s: `head = latest − CONFIRMATIONS(3)`; fetch logs for the three contracts from
-  `last_block + 1` to `min(head, last_block + 2000)`.
+  `last_block + 1` to `min(head, last_block + 2000)`. A local Hardhat node mines only on transactions, so the
+  local stack sets `CONFIRMATIONS=0` (`backend/.env.example`).
 - Each log is inserted into `chain_events` with `ON CONFLICT (tx_hash, log_index) DO NOTHING`. It is then
   projected into `invoices` / `listings` with upserts keyed by `token_id`. Projection is idempotent, so a crash and
   re-run gives the same state.
@@ -410,7 +418,8 @@ sequenceDiagram
     participant IDX as Indexer
     UI->>API: POST /invoices/prepare (PDF + fields)
     API->>API: validate PDF, normalise, hash
-    API->>DB: key active? (invoices + drafts)
+    API->>API: uenHashOf(supplier, buyer) on chain
+    API->>API: isKeyActive(key) on chain
     alt duplicate
         API->>DB: insert duplicate_attempts
         API-->>UI: 409 DUPLICATE_INVOICE
@@ -546,6 +555,8 @@ recorded in NFR-04 and in the Test Report environment section.
 - **2026-12-12**: §2 completed for implementation (plan `docs/plans/mvp-delivery.md` R3, R14, R15):
   `issueDate` added to `InvoiceRegistered`, error names filled in every row, reject reasons, active checks,
   `InvoiceRegistry` pause row, grace-period bounds.
+- **2026-12-13**: §3.1 records the projection rules (nullable profile columns, no PDF foreign key, `gas_used`,
+  `last_block_time`); §3.2 the local `CONFIRMATIONS=0`; §5.2 the duplicate check now reads the chain.
 - **2026-12-12**: §7.2 lists the contract-address and chain variables; §7.3 notes the workflow file exists but
   has never run (plan R8).
 - **2026-12-12**: §4 records how the role is resolved at sign-in and when `/health` returns 503 (plan R6).
