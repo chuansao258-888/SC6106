@@ -1,6 +1,6 @@
 # InvoiceChain — Test and Evaluation Report
 
-Status: PLANNED (2026-12-12). Test plan complete. Only the skeleton suites have run (commit `c85d53c`); every other case is `NOT RUN`.
+Status: PLANNED (2026-12-12). Test plan complete. Only the skeleton suites (commit `c85d53c`) and the frontend UI baseline (`3025e62`) have run; every other case is `NOT RUN`.
 
 > This document owns `TC-` and `BUG-` IDs. Requirements and metrics come from the [PRD](prd.md); designs and
 > threats from the [Tech Spec](tech-spec.md). Results are filled only from real runs, each tagged with commit,
@@ -55,6 +55,7 @@ Status: PLANNED (2026-12-12). Test plan complete. Only the skeleton suites have 
 | End-to-end (TC-E) | 8 | 0 | — | — | — |
 | Scenarios (TC-S) | 8 | 0 | — | — | — |
 | User testing (TC-U) | 1 study | 0 | — | — | — |
+| Frontend UI (TC-UI) | 5 | 5 | 5 | 0 | — |
 
 Verdict: not yet assessable (P0 skeleton only).
 
@@ -190,6 +191,20 @@ Measured with the Hardhat gas reporter on the local network. USD cost is compute
 | TC-E07 | Default after grace (short-grace deployment) | Tx hash | NOT RUN |
 | TC-E08 | Admin pause; register blocked, repay works | Tx hashes | NOT RUN |
 
+### 6.3 Frontend UI baseline
+
+Rules come from the [frontend UI contract](architecture/frontend-ui.md). Runs
+against the production build (`next build` + `next start`), headless Chromium
+at 1440×1000.
+
+| ID | Case | Rule | Result |
+|---|---|---|---|
+| TC-UI01 | Each of the 14 Genesis hexes occurs once in `globals.css`; no `prefers-color-scheme` | UI-G01 | **PASS** (`3025e62`, local, 2026-12-12) |
+| TC-UI02 | `grep` for `next/font/google`, `googleapis`, `gstatic` in `frontend/src` and `next.config.ts` is empty | UI-G02 | **PASS** (`3025e62`, local, 2026-12-12) |
+| TC-UI03 | Body font resolves to General Sans (400/500/700 loaded); page makes 0 requests outside localhost | UI-G03 | **PASS** (`3025e62`, local, 2026-12-12) |
+| TC-UI04 | Header wordmark and connect button centred on the header row (difference 0.00 px, limit 1.5 px); `tsc`, `eslint`, `next build` clean | UI-G04 | **PASS** (`3025e62`, local, 2026-12-12) |
+| TC-UI05 | `python scripts/check_docs.py` reports 0 violations with `docs/diagrams/ui/` indexed | UI-G05 | **PASS** (docs as of the commit adding this row, local, 2026-12-12) |
+
 ---
 
 ## 7. Scenario and Impact Evaluation
@@ -262,7 +277,7 @@ rate per task, the time per task, the SUS mean and SD, notable quotes, and the c
 
 | ID | Severity (S1–S4) | Found in | Description | Status | Fix commit |
 |---|---|---|---|---|---|
-| — | — | — | None recorded yet | — | — |
+| BUG-01 | S3 | UI port review | `LedgerStrip` placed a Financed invoice's head node on Listed (progress measured over five statuses, four drawn); inherited from the demo | Fixed | `3025e62` |
 
 ### 9.2 Known limitations (design-level, from PRD §8 and Tech Spec §8)
 
@@ -282,3 +297,5 @@ Not signed off. To be completed after P4 against the exit criteria in §1.3, wit
 
 - **2026-12-12**: Added this Change Log as the final section per `DOC-G07`
   (Sign-off stays directly above). No result cell was altered.
+- **2026-12-12**: Added §6.3 Frontend UI baseline (`TC-UI01`–`TC-UI05`, all
+  measured at `3025e62`) and `BUG-01`.

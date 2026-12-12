@@ -1,7 +1,7 @@
 # Frontend UI — Genesis Design System Contract
 
-Status: IMPLEMENTED (2026-12-12) — port landed on `feat/ui-port`; cross
-review pending.
+Status: DONE (2026-12-12) — port accepted after review; evidence in
+[Test Report §6.3](../test-report.md) (`TC-UI01`–`TC-UI05`).
 
 > This module contract owns the frontend UI rule IDs `UI-G01`–`UI-G05`
 > (plan: [`../plans/ui-port.md`](../plans/ui-port.md)). The Approved Demo
@@ -50,6 +50,12 @@ review pending.
 - **Comparison scope (2026-12-12, plan review P1-1)**: AC-104 compares the
   header + hero + CTA region only; the demo's mock-data region is expected to
   be absent in the port.
+- **LedgerStrip progress (2026-12-12, cross review)**: the demo measured
+  progress over all five main statuses while drawing four nodes (Repaid
+  hidden until reached), so a Financed invoice put its head node on Listed.
+  The port deviates from the reference here: progress and head are computed
+  over the rendered nodes, so the head always sits on the current status.
+  Recorded as `BUG-01` in the [Test Report](../test-report.md).
 
 ## Change Log
 
@@ -61,3 +67,5 @@ review pending.
   browser-path unreliability + build determinism, not total unreachability.
 - **2026-12-12**: Status → IMPLEMENTED with plan phases U1–U4 (tokens,
   self-hosted fonts, shell, 8 components, baseline archival).
+- **2026-12-12**: Status → DONE after implementation review; LedgerStrip
+  ruling added.

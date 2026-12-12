@@ -1,7 +1,7 @@
 # UI-PORT — Genesis design system into frontend/
 
-Status: IMPLEMENTED (2026-12-12) — U1–U4 landed (`7c1916e`, `8cb4106`,
-`7fe00be` + final); cross review pending.
+Status: DONE (2026-12-12) — U1–U4 landed (`7c1916e`, `8cb4106`,
+`7fe00be`, `e23dd60`); review fixes in `3025e62`; accepted.
 
 ## 1. Goal and scope
 
@@ -65,7 +65,7 @@ adaptation matrix). Every reference-derived rule traces to a matrix row.
 | AC-102 | zero Google Fonts references in `frontend/` | grep empty (`UI-G02`) |
 | AC-103 | General Sans self-hosted; `npm run build` passes; computed family is General Sans | file list + build + headless check |
 | AC-104 | `/` renders Genesis shell (wordmark, nav-free header, account pill, hero + connect CTA). Compared region = header + hero + CTA only, judged against the demo at 1440px (tokens, type, spacing, alignment); the demo's mock ledger/faucet region is explicitly ABSENT from the ported page and is not a mismatch | headless screenshot of the compared region |
-| AC-105 | the 8 components exist as typed TSX under `components/ui/`; centre audit ≤1.5px on the rendered page | `UI-G04` audit |
+| AC-105 | the 8 components exist as typed TSX under `components/ui/`; centre audit ≤1.5px on what `/` renders (header, pill, hero, `Btn`); components not yet on a page get their visual audit in the page phase that first renders them | `UI-G04` audit |
 | AC-106 | `docs/diagrams/ui/` holds 7 PNGs + status-lined index; PRD §7 links resolve; doc lint 0 violations | `UI-G05` command |
 | AC-107 | `AGENTS.md` gains PK-008 (next/font/google offline-build pitfall); worktree clean; focused commits | file rows + status |
 
@@ -127,6 +127,12 @@ answered in its own feature phase, not here.
   audit of unused-yet components (Chip, LedgerStrip, TxDialog) is deferred to
   the page phases that render them (markup is a verbatim port of the audited
   demo).
+- **2026-12-12 (implementation review)**: lint error in `SiteHeader`
+  (`<a>` → `Link`), `LedgerStrip` head on the wrong node (`BUG-01`), duplicate
+  account menu in the hero, mono stack aligned to `UI-G03`; AC-105 scoped to
+  what `/` renders. Fixed in `3025e62`; measured as `TC-UI01`–`TC-UI05`.
+  Deferred: menu focus handling and arrow-key navigation (with the first
+  page that needs the menu beyond disconnect).
 - **2026-12-12 (plan review round 1)**: P1-1 AC-104 comparison scope defined;
   P2-1 private memory link replaced with measured evidence in the contract;
   P2-2 `LedgerStrip` pure-helper source pinned; P3-1 Demo-controls matrix row;

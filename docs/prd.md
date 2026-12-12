@@ -254,8 +254,8 @@ declareDefault, pause, faucet, approve (the brief requires ≥ 2). Interacting c
 ## 7. Page Inventory and Wireframes
 
 The Approved Demo baseline (Genesis, 2026-12-12) is archived in
-[`docs/diagrams/ui/`](diagrams/ui/README.md); each page row below maps to its
-`shot-*.png` there.
+[`docs/diagrams/ui/`](diagrams/ui/README.md); its index maps each page below
+to a `shot-*.png`.
 
 | Page | Element | Action | State feedback | FR |
 |---|---|---|---|---|
