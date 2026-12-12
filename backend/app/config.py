@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     frontend_origin: str = "http://localhost:3000"
     jwt_secret: str = "change-me"
     jwt_ttl_minutes: int = 60
+    contract_addresses: dict[str, str] = {}
+    start_block: int = 0
 
     @field_validator("database_url")
     @classmethod

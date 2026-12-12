@@ -1,0 +1,192 @@
+from datetime import UTC, datetime, timedelta
+
+import jwt
+import pytest
+from eth_account import Account
+
+from app.config import get_settings
+from app.db import SessionLocal
+from app.models import AuthNonce, Participant
+from tests.conftest import bearer, build_siwe_message, get_nonce, sign_in, sign_siwe
+
+settings = get_settings()
+
+
+def _decode(token: str) -> dict:
+    return jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
+
+
+def _add_participant(address: str, role: str, active: bool = True) -> None:
+    with SessionLocal() as db:
+        db.add(
+            Participant(
+                address=address.lower(),
+                role=role,
+                uen="201912345A",
+                uen_hash="0x" + "ab" * 32,
+                name="Acme Pte Ltd",
+                active=active,
+            )
+        )
+        db.commit()
+
+
+def test_TC_A05_happy_path_issues_jwt_with_admin_role(client, account, fake_chain):
+    fake_chain.admins.add(account.address.lower())
+    response = sign_in(client, account)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["address"] == account.address.lower()
+    assert body["role"] == "admin"
+    payload = _decode(body["token"])
+    assert payload["sub"] == account.address.lower()
+    assert payload["role"] == "admin"
+    assert payload["exp"] - payload["iat"] == settings.jwt_ttl_minutes * 60
+
+    me = client.get("/api/v1/me", headers=bearer(body["token"]))
+    assert me.status_code == 200
+    assert me.json()["address"] == account.address.lower()
+    assert me.json()["profile"] is None
+
+
+def test_TC_A05_role_comes_from_active_participant_row(client, account):
+    _add_participant(account.address, "supplier", active=True)
+    body = sign_in(client, account).json()
+    assert body["role"] == "supplier"
+
+
+def test_TC_A05_inactive_participant_and_unknown_address_get_role_none(client, account):
+    _add_participant(account.address, "buyer", active=False)
+    assert sign_in(client, account).json()["role"] == "none"
+    other = Account.create()
+    assert sign_in(client, other).json()["role"] == "none"
+
+
+def test_TC_A05_me_returns_participant_profile(client, account):
+    _add_participant(account.address, "financier", active=True)
+    body = sign_in(client, account).json()
+    me = client.get("/api/v1/me", headers=bearer(body["token"]))
+    profile = me.json()["profile"]
+    assert profile["address"] == account.address.lower()
+    assert profile["role"] == "financier"
+    assert profile["name"] == "Acme Pte Ltd"
+
+
+def test_TC_A06_reused_nonce_is_rejected(client, account):
+    nonce = get_nonce(client, account.address)
+    assert len(nonce) >= 16
+    message = build_siwe_message(account, nonce)
+    signature = sign_siwe(message, account)
+    first = client.post("/api/v1/auth/verify", json={"message": message, "signature": signature})
+    assert first.status_code == 200
+    replay = client.post("/api/v1/auth/verify", json={"message": message, "signature": signature})
+    assert replay.status_code == 401
+    assert replay.json()["error"]["code"] == "NONCE_EXPIRED"
+
+
+def test_TC_A06_expired_nonce_is_rejected(client, account):
+    nonce = get_nonce(client, account.address)
+    with SessionLocal() as db:
+        row = db.get(AuthNonce, nonce)
+        row.expires_at = datetime.now(UTC) - timedelta(seconds=1)
+        db.commit()
+    message = build_siwe_message(account, nonce)
+    response = client.post(
+        "/api/v1/auth/verify", json={"message": message, "signature": sign_siwe(message, account)}
+    )
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "NONCE_EXPIRED"
+
+
+def test_TC_A06_unknown_nonce_is_rejected(client, account):
+    message = build_siwe_message(account, "Zz9Xx8Ww7Vv6Uu5Tt4Ss3Rr2")
+    response = client.post(
+        "/api/v1/auth/verify", json={"message": message, "signature": sign_siwe(message, account)}
+    )
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "NONCE_EXPIRED"
+
+
+def test_TC_A06_nonce_bound_to_address(client, account):
+    nonce = get_nonce(client, account.address)
+    other = Account.create()
+    message = build_siwe_message(other, nonce)
+    response = client.post(
+        "/api/v1/auth/verify", json={"message": message, "signature": sign_siwe(message, account)}
+    )
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] in ("INVALID_SIGNATURE", "NONCE_EXPIRED")
+
+
+def test_TC_A07_wrong_domain_is_invalid_signature(client, account):
+    response = sign_in(client, account, domain="evil.example.com")
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "INVALID_SIGNATURE"
+
+
+def test_TC_A07_wrong_chain_id_is_wrong_chain(client, account):
+    response = sign_in(client, account, chain_id=1)
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "WRONG_CHAIN"
+
+
+def test_TC_A07_bad_signature_is_invalid_signature(client, account):
+    nonce = get_nonce(client, account.address)
+    message = build_siwe_message(account, nonce)
+    response = client.post("/api/v1/auth/verify", json={"message": message, "signature": "0x" + "11" * 65})
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "INVALID_SIGNATURE"
+
+
+def test_TC_A07_unparsable_message_is_invalid_signature(client):
+    response = client.post("/api/v1/auth/verify", json={"message": "hello", "signature": "0x1234"})
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "INVALID_SIGNATURE"
+
+
+def _token_for_role(role: str) -> str:
+    now = datetime.now(UTC)
+    return jwt.encode(
+        {"sub": "0x" + "00" * 20, "role": role, "iat": now, "exp": now + timedelta(hours=1)},
+        settings.jwt_secret,
+        algorithm="HS256",
+    )
+
+
+@pytest.mark.parametrize("role", ["supplier", "buyer", "financier", "none"])
+def test_TC_A08_admin_endpoints_forbid_other_roles(client, role):
+    headers = bearer(_token_for_role(role))
+    assert client.get("/api/v1/participants", headers=headers).status_code == 403
+    assert (
+        client.post(
+            "/api/v1/participants",
+            headers=headers,
+            json={"address": "0x" + "11" * 20, "role": "supplier", "uen": "X1", "name": "n"},
+        ).status_code
+        == 403
+    )
+
+
+def test_TC_A08_missing_or_invalid_token_is_401(client):
+    assert client.get("/api/v1/participants").status_code == 401
+    assert client.get("/api/v1/me").status_code == 401
+    assert client.get("/api/v1/me", headers=bearer("not-a-jwt")).status_code == 401
+    expired = jwt.encode(
+        {"sub": "0x" + "00" * 20, "role": "admin", "iat": datetime.now(UTC) - timedelta(hours=2),
+         "exp": datetime.now(UTC) - timedelta(hours=1)},
+        settings.jwt_secret,
+        algorithm="HS256",
+    )
+    assert client.get("/api/v1/me", headers=bearer(expired)).status_code == 401
+    wrong_secret = jwt.encode(
+        {"sub": "0x" + "00" * 20, "role": "admin", "exp": datetime.now(UTC) + timedelta(hours=1)},
+        "other-secret",
+        algorithm="HS256",
+    )
+    assert client.get("/api/v1/me", headers=bearer(wrong_secret)).status_code == 401
+
+
+def test_TC_A08_admin_token_passes(client, account, fake_chain):
+    fake_chain.admins.add(account.address.lower())
+    token = sign_in(client, account).json()["token"]
+    assert client.get("/api/v1/participants", headers=bearer(token)).status_code == 200

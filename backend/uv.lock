@@ -8,11 +8,11 @@ resolution-markers = [
 
 [[package]]
 name = "abnf"
-version = "2.9.1"
+version = "2.7.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/00/27/09d5b2e8e0a83a1bb169e4b4382261f4dcf1d0cccaef6306d9962944223a/abnf-2.9.1.tar.gz", hash = "sha256:58dfcbec5362fbc25d210ff916c014bc75a5a89e274318c7e9b47c1e8c379c06", size = 1010171, upload-time = "2026-10-21T19:34:54.472Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/cf/ad/3121dbe0654039513405dec6aad29dc90e470c30b6f66c363d732551475d/abnf-2.7.0.tar.gz", hash = "sha256:ad44510424c4f709056567b94d7ba0675b1d6d42676750152556034c98b124cf", size = 928228, upload-time = "2026-08-12T22:24:07.235Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3f/8f/bc07d154a9aee9181922d73a5be0c7854bd6e30c932ecc33e95af1ad960e/abnf-2.9.1-py3-none-any.whl", hash = "sha256:cdcac127b3693ded2b00565878d8ed2b96d34b29f0ee199c06d7b40baaf60917", size = 78103, upload-time = "2026-10-21T19:34:52.901Z" },
+    { url = "https://files.pythonhosted.org/packages/1e/da/fc0202e909f47ca41c11ca5c4fe0b8bb772c858b0b116b2fde1ec64e090c/abnf-2.7.0-py3-none-any.whl", hash = "sha256:991a0ae194084de869305713a581d64e1b47ae5eb9d5735c45947e735cdd9edb", size = 63545, upload-time = "2026-08-12T22:24:05.286Z" },
 ]
 
 [[package]]
@@ -1069,6 +1069,7 @@ name = "invoicechain-backend"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "abnf" },
     { name = "alembic" },
     { name = "fastapi" },
     { name = "psycopg", extra = ["binary"] },
@@ -1090,6 +1091,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "abnf", specifier = "==2.7.0" },
     { name = "alembic", specifier = ">=1.20.1" },
     { name = "fastapi", specifier = ">=0.168.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.10" },
