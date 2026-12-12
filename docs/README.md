@@ -10,7 +10,7 @@ Status: IN REVIEW (2026-12-12)
 | [SC6106 Group Project.docx](SC6106%20Group%20Project.docx) | Assignment brief (source) | — |
 | [architecture/](architecture/README.md) | Module contracts: current-truth rules (e.g. `DOC-G`, `UI-G`) | — |
 | [plans/](plans/README.md) | One plan per feature or phase (temporary) | — |
-| [diagrams/ui/](diagrams/ui/README.md) | Approved Demo screenshots (PRD §7 baseline) | PLANNED |
+| [diagrams/](diagrams/README.md) | Diagrams; [ui/](diagrams/ui/README.md) holds the Approved Demo screenshots (PRD §7 baseline) | DONE |
 | [archive/](archive/README.md) | Superseded documents | — |
 
 ID ownership: the PRD owns `G-` `M-` `FR-` `NFR-` `SR-` `UR-`; the Tech Spec owns `ADR-` `API-` `TH-`; the

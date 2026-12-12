@@ -253,7 +253,9 @@ declareDefault, pause, faucet, approve (the brief requires ≥ 2). Interacting c
 
 ## 7. Page Inventory and Wireframes
 
-Wireframes (low fidelity) go in `docs/diagrams/ui/` before frontend work starts.
+The Approved Demo baseline (Genesis, 2026-12-12) is archived in
+[`docs/diagrams/ui/`](diagrams/ui/README.md); each page row below maps to its
+`shot-*.png` there.
 
 | Page | Element | Action | State feedback | FR |
 |---|---|---|---|---|
@@ -317,6 +319,8 @@ Deadline: **to be confirmed**. The phases will be dated once it is known.
 
 ## 11. Change Log
 
+- **2026-12-12**: §7 wireframe sentence replaced — Approved Demo baseline now
+  archived in `docs/diagrams/ui/` (plan `docs/plans/ui-port.md` U3).
 - **2026-12-12 (user)**: Direction A (invoice finance) chosen; solo developer delivering group-scale scope;
   everything hosted on Render. Supersedes the earlier requirements baseline.
 - **2026-12-12**: Uniqueness key no longer includes amount or dates, and UENs come from the on-chain registry (SR-10, ADR-002).

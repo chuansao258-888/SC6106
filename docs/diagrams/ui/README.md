@@ -1,6 +1,6 @@
 # UI Baseline — Approved Demo screenshots
 
-Status: PLANNED (2026-12-12) — copies land in phase U3 of
+Status: DONE (2026-12-12) — archived from `scratch/ui-demo/` in phase U3 of
 [`../../plans/ui-port.md`](../../plans/ui-port.md).
 
 | File | Page | PRD §7 row |

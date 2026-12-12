@@ -23,7 +23,8 @@ ID_PREFIXES = {
 }
 MODULE_READMES = ["README.md", "contracts/README.md", "backend/README.md", "frontend/README.md"]
 BOILERPLATE_MARKERS = ["create-next-app", "deployed to Vercel", "Editing `app/page.tsx`"]
-DOCS_DIRS = ["docs", "docs/plans", "docs/architecture", "docs/archive"]
+DOCS_DIRS = ["docs", "docs/plans", "docs/architecture", "docs/archive",
+             "docs/diagrams", "docs/diagrams/ui"]
 G07_FILES = ["docs/prd.md", "docs/tech-spec.md", "docs/test-report.md",
              "docs/architecture/documentation.md"]
 
