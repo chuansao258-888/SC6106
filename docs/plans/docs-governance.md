@@ -1,6 +1,7 @@
 # DOCS — Documentation governance (Full-mode conformance)
 
-Status: PLANNED (2026-12-12)
+Status: IMPLEMENTED (2026-12-12) — phases D0–D3 landed on this branch
+(`3f74b86`, `67b7f01`, `2b67778` + final); cross review pending.
 
 ## 1. Goal and scope
 

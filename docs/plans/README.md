@@ -4,7 +4,7 @@ Status: IN REVIEW (2026-12-12)
 
 | Plan | Purpose | Status |
 |---|---|---|
-| [docs-governance.md](docs-governance.md) | Full-mode documentation conformance (`DOC-G01`–`DOC-G07`) | PLANNED |
+| [docs-governance.md](docs-governance.md) | Full-mode documentation conformance (`DOC-G01`–`DOC-G07`) | IMPLEMENTED |
 
 One plan per feature or phase; keep an index row here until the plan is DONE,
 then move it to [`../archive/`](../archive/README.md) (`DOC-03`, `DOC-06`).

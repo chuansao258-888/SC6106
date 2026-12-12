@@ -277,3 +277,8 @@ rate per task, the time per task, the SUS mean and SD, notable quotes, and the c
 ## 10. Sign-off
 
 Not signed off. To be completed after P4 against the exit criteria in §1.3, with the commit hash, date and verdict.
+
+## 11. Change Log
+
+- **2026-12-12**: Added this Change Log as the final section per `DOC-G07`
+  (Sign-off stays directly above). No result cell was altered.

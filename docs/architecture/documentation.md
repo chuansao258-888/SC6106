@@ -1,6 +1,7 @@
 # Documentation Architecture — Contract Home
 
-Status: IN REVIEW (2026-12-12)
+Status: IMPLEMENTED (2026-12-12) — `scripts/check_docs.py` enforces the
+mechanical part; cross review pending.
 
 > This module contract owns the documentation rule IDs `DOC-G01`–`DOC-G07`
 > (plan: [`../plans/docs-governance.md`](../plans/docs-governance.md)). It
@@ -57,3 +58,5 @@ A rule without a test, or a test without a rule, is a finding.
 
 - **2026-12-12**: Contract created with plan `docs/plans/docs-governance.md`;
   P1-1/P1-2 rulings folded in at plan review round 1.
+- **2026-12-12**: Status → IMPLEMENTED with plan phases D0–D3 (module guides,
+  status lines, `PLANNED` CI labels, test-report Change Log).

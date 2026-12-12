@@ -70,7 +70,7 @@ holds off-chain data (profiles, PDFs, projections, metrics).
 | Styling | Tailwind CSS | 4 | Fast, consistent UI |
 | Database | PostgreSQL | 17 (local) / Render managed | JSONB for raw events, strong constraints |
 | Hosting | Render Blueprint | — | One `render.yaml` for API, web and DB (user decision) |
-| CI | GitHub Actions | — | Tests, coverage, Slither, builds |
+| CI | GitHub Actions | — | PLANNED (no CI configured as of 2026-12-12): tests, coverage, Slither, builds |
 
 ### 1.4 Requirement coverage
 
@@ -493,6 +493,9 @@ for the frontend and backend are generated from it.
 
 ### 7.3 CI/CD
 
+**PLANNED (no CI configured as of 2026-12-12)** — the pipeline below is the
+target design, not current behaviour (`DOC-G05`).
+
 | Stage | Trigger | Steps |
 |---|---|---|
 | contracts | push / PR | `npm ci` → `hardhat build` → `hardhat test --coverage` → Slither (report uploaded as an artifact) |
@@ -523,3 +526,4 @@ recorded in NFR-04 and in the Test Report environment section.
 - Will the demo deployment use a shorter grace period so that FR-13 can be demonstrated live? (PRD §10 Q3)
 - **2026-12-12**: Removed the separate `dataHash` from the earlier baseline. The terms (amount, issue and due
   dates) are stored on-chain and confirmed by the buyer directly, so the extra hash added nothing.
+- **2026-12-12**: Labelled the CI rows (§1.3, §7.3) as `PLANNED (DOC-G05)`; no design content changed.
