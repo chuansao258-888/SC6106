@@ -1,11 +1,18 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useAccount } from "wagmi";
 
 import { ConnectWallet } from "@/components/ConnectWallet";
+import { Btn } from "@/components/ui/Btn";
+import { shortAddr } from "@/lib/format";
+import { DASHBOARDS, useSession } from "@/lib/session";
 
 export function HeroConnect() {
+  const router = useRouter();
   const { address, isConnected } = useAccount();
+  const session = useSession();
+
   if (!isConnected) {
     return (
       <>
@@ -14,11 +21,33 @@ export function HeroConnect() {
       </>
     );
   }
-  const short = address ? `${address.slice(0, 6)}…${address.slice(-4)}` : "";
+
+  const dashboard = session.role ? DASHBOARDS[session.role] : undefined;
+
   return (
     <>
-      <span className="text-sm">Connected</span>
-      <span className="font-mono text-xs text-gtext2">{short}</span>
+      {session.status === "signedIn" ? (
+        dashboard ? (
+          <Btn onClick={() => router.push(dashboard.href)}>Open {dashboard.label}</Btn>
+        ) : (
+          <span className="text-sm">
+            Signed in — no role yet. Use the faucet below; an admin onboarding unlocks a dashboard.
+          </span>
+        )
+      ) : (
+        <Btn
+          disabled={session.status === "signingIn"}
+          onClick={() => void session.signIn()}
+        >
+          {session.status === "signingIn" ? "Confirm in MetaMask…" : "Sign in"}
+        </Btn>
+      )}
+      {session.status === "signedOut" && session.error && (
+        <span className="text-xs text-gerror">
+          {session.error.title} — {session.error.detail}
+        </span>
+      )}
+      <span className="font-mono text-xs text-gtext2">{shortAddr(address)}</span>
     </>
   );
 }

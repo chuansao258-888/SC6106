@@ -1,14 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useAccount, useConnect, useDisconnect } from "wagmi";
 
 import { Btn } from "@/components/ui/Btn";
+import { MetaPill } from "@/components/ui/MetaPill";
+import { shortAddr } from "@/lib/format";
+import { DASHBOARDS, ROLE_BADGE_CLS, useSession } from "@/lib/session";
 
 export function ConnectWallet() {
   const { address, chain, isConnected } = useAccount();
   const { connect, connectors, isPending } = useConnect();
   const { disconnect } = useDisconnect();
+  const session = useSession();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -39,7 +44,10 @@ export function ConnectWallet() {
     );
   }
 
-  const short = address ? `${address.slice(0, 6)}…${address.slice(-4)}` : "";
+  const short = shortAddr(address);
+  const dashboard = session.role ? DASHBOARDS[session.role] : undefined;
+  const signedIn = session.status === "signedIn" && session.role;
+
   return (
     <div ref={box} className="relative">
       <button
@@ -66,10 +74,66 @@ export function ConnectWallet() {
           className="absolute right-0 top-full z-50 mt-3 w-64 rounded-xl border border-gborder bg-gsurface p-1.5 shadow-lg"
         >
           <div className="px-3 py-2.5">
-            <p className="text-sm font-medium">{chain?.name ?? "Unsupported network"}</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-medium">{chain?.name ?? "Unsupported network"}</p>
+              {signedIn && <MetaPill cls={ROLE_BADGE_CLS[session.role!]}>{session.role}</MetaPill>}
+            </div>
             <p className="mt-1 break-all font-mono text-[11px] text-gneutral">{address}</p>
           </div>
+
+          {session.status === "signedIn" ? (
+            <nav className="mt-1">
+              {dashboard && (
+                <Link
+                  href={dashboard.href}
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  className="block rounded-lg px-3 py-2 text-sm text-gtext transition-colors hover:bg-galt no-underline"
+                >
+                  {dashboard.label}
+                </Link>
+              )}
+              <Link
+                href="/metrics"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="block rounded-lg px-3 py-2 text-sm text-gtext transition-colors hover:bg-galt no-underline"
+              >
+                Metrics
+              </Link>
+            </nav>
+          ) : (
+            <div className="px-1.5 py-1">
+              <Btn
+                tone="outline"
+                className="w-full"
+                disabled={session.status === "signingIn"}
+                onClick={() => void session.signIn()}
+              >
+                {session.status === "signingIn" ? "Confirm in MetaMask…" : "Sign in"}
+              </Btn>
+              {session.error && (
+                <p className="mt-1.5 px-1.5 text-xs text-gerror">
+                  {session.error.title} — {session.error.detail}
+                </p>
+              )}
+            </div>
+          )}
+
           <div className="mx-3 border-t border-gborder" />
+          {session.status === "signedIn" && (
+            <button
+              type="button"
+              role="menuitem"
+              className="mt-1 w-full rounded-lg px-3 py-2 text-left text-sm text-gtext2 transition-colors hover:bg-galt"
+              onClick={() => {
+                setOpen(false);
+                session.signOut();
+              }}
+            >
+              Sign out
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"

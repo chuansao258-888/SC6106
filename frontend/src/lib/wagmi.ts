@@ -2,8 +2,12 @@ import { createConfig, http } from "wagmi";
 import { hardhat, sepolia } from "wagmi/chains";
 import { injected } from "wagmi/connectors";
 
+import { targetChain } from "@/lib/contracts";
+
+// Literal chain ids on both keys keep createConfig's transport typing; the
+// chain list itself is pinned to NEXT_PUBLIC_CHAIN_ID.
 export const wagmiConfig = createConfig({
-  chains: [sepolia, hardhat],
+  chains: [targetChain],
   connectors: [injected({ target: "metaMask" })],
   transports: {
     [sepolia.id]: http(process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL),

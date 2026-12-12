@@ -1,3 +1,4 @@
+import { FaucetCard } from "@/components/FaucetCard";
 import { HeroConnect } from "@/components/HeroConnect";
 
 export default function Home() {
@@ -20,11 +21,7 @@ export default function Home() {
             <HeroConnect />
           </div>
         </div>
-        <div
-          aria-hidden
-          className="dot-grid hidden rounded-xl border border-gborder bg-gsurface lg:block"
-          style={{ minHeight: 240 }}
-        />
+        <FaucetCard />
       </section>
     </main>
   );

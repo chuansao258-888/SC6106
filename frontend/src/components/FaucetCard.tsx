@@ -1,0 +1,132 @@
+"use client";
+
+// FR-19: test-token faucet on `/` — 1,000,000 tSGD once per cooldown window.
+
+import { useEffect, useMemo, useState } from "react";
+import { useAccount, useReadContract } from "wagmi";
+
+import { mockStablecoinAbi } from "@/lib/abi";
+import { Btn } from "@/components/ui/Btn";
+import { TxDialog } from "@/components/ui/TxDialog";
+import { addressesSafe, targetChain } from "@/lib/contracts";
+import { duration, sgd } from "@/lib/format";
+import { useTx } from "@/hooks/useTx";
+
+const FALLBACK_COOLDOWN_S = 86400n;
+
+export function FaucetCard() {
+  const { address, chainId, isConnected } = useAccount();
+  const addrs = useMemo(() => addressesSafe(), []);
+  const tx = useTx();
+  // null until mounted: Next 16 (cacheComponents) forbids Date.now() in the
+  // prerender path, and the countdown only exists client-side anyway.
+  const [now, setNow] = useState<number | null>(null);
+
+  // keep the cooldown countdown moving without a refetch storm
+  useEffect(() => {
+    const first = setTimeout(() => setNow(Date.now()), 100);
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
+  }, []);
+
+  const enabled = !!address && !!addrs && chainId === targetChain.id;
+
+  const balance = useReadContract({
+    address: addrs?.MockStablecoin,
+    abi: mockStablecoinAbi,
+    functionName: "balanceOf",
+    args: address ? [address] : undefined,
+    query: { enabled },
+  });
+  const lastFaucet = useReadContract({
+    address: addrs?.MockStablecoin,
+    abi: mockStablecoinAbi,
+    functionName: "lastFaucet",
+    args: address ? [address] : undefined,
+    query: { enabled },
+  });
+  const cooldown = useReadContract({
+    address: addrs?.MockStablecoin,
+    abi: mockStablecoinAbi,
+    functionName: "FAUCET_COOLDOWN",
+    query: { enabled: !!addrs && chainId === targetChain.id },
+  });
+
+  const readyAt =
+    ((lastFaucet.data as bigint | undefined) ?? 0n) +
+    ((cooldown.data as bigint | undefined) ?? FALLBACK_COOLDOWN_S);
+  const remainingMs = now === null ? 0 : Number(readyAt) * 1000 - now;
+  const onCooldown = isConnected && remainingMs > 0;
+
+  const claim = async () => {
+    if (!addrs) return;
+    const ok = await tx.run([
+      {
+        label: "Claim tSGD",
+        to: addrs.MockStablecoin,
+        abi: mockStablecoinAbi,
+        functionName: "faucet",
+        args: [],
+      },
+    ]);
+    if (ok) {
+      await Promise.all([balance.refetch(), lastFaucet.refetch()]);
+      setNow(Date.now());
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-gborder bg-gsurface p-6">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base">Test tokens</h2>
+        <span className="text-[11px] uppercase tracking-[0.08em] text-gneutral">{targetChain.name}</span>
+      </div>
+      <p className="mt-1.5 text-sm text-gtext2">
+        tSGD is the settlement token for the demo. The faucet grants 1,000,000 tSGD once per
+        cooldown window.
+      </p>
+      <div className="mt-4 flex items-baseline gap-2">
+        <span className="tnum text-[28px] font-semibold tracking-[-0.03em]">
+          {balance.data !== undefined ? sgd(balance.data as bigint) : "—"}
+        </span>
+        <span className="text-xs text-gneutral">balance</span>
+      </div>
+      <div className="mt-5">
+        {!addrs ? (
+          <p className="text-sm text-gerror">
+            Contracts are not configured — set NEXT_PUBLIC_CONTRACT_ADDRESSES (see
+            .env.example).
+          </p>
+        ) : !isConnected ? (
+          <p className="text-sm text-gtext2">Connect MetaMask to claim test tokens.</p>
+        ) : chainId !== targetChain.id ? (
+          <p className="text-sm text-gtext2">Switch to {targetChain.name} to use the faucet.</p>
+        ) : onCooldown ? (
+          <p className="text-sm">
+            <span className="font-medium">Next claim in {duration(remainingMs)}</span>
+            <span className="ml-1.5 text-gneutral">(the faucet grants once every 24 h)</span>
+          </p>
+        ) : (
+          <Btn onClick={() => void claim()} disabled={tx.active}>
+            Get 1,000,000 tSGD
+          </Btn>
+        )}
+      </div>
+      {tx.active && tx.phase !== null && (
+        <TxDialog
+          title="Faucet · 1,000,000 tSGD"
+          body="Approve the claim in MetaMask."
+          phase={tx.phase}
+          hash={tx.hash}
+          error={tx.error}
+          finished={tx.finished}
+          onClose={tx.reset}
+          onCancel={tx.reset}
+        />
+      )}
+    </div>
+  );
+}

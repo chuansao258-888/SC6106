@@ -1,0 +1,222 @@
+"use client";
+
+// FR-01 / Tech Spec §5.1: POST /auth/nonce -> SIWE signature -> POST /auth/verify,
+// JWT kept in localStorage keyed by address; dropped on account change,
+// disconnect or expiry.
+
+import { createSiweMessage } from "viem/siwe";
+import type { Address } from "viem";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useAccount, useSignMessage } from "wagmi";
+
+import { apiRequest, registerTokenProvider } from "@/lib/api";
+import { targetChain } from "@/lib/contracts";
+import { messageFor, type MessagePair } from "@/lib/errors";
+import { useHydrated } from "@/lib/useHydrated";
+
+export type Role = "admin" | "supplier" | "buyer" | "financier" | "none";
+export type SessionStatus = "checking" | "signedOut" | "signingIn" | "signedIn";
+
+interface StoredSession {
+  token: string;
+  address: Address;
+  role: Role;
+  /** epoch ms; JWT TTL is 60 min (Tech Spec §4) */
+  exp: number;
+}
+
+interface SessionContextValue {
+  address: Address | null;
+  role: Role | null;
+  token: string | null;
+  status: SessionStatus;
+  error: MessagePair | null;
+  signIn: () => Promise<void>;
+  signOut: () => void;
+}
+
+const SessionContext = createContext<SessionContextValue | null>(null);
+
+const ROLES: readonly Role[] = ["admin", "supplier", "buyer", "financier", "none"];
+
+/** F2 creates these routes; the header and hero link ahead of them. */
+export const DASHBOARDS: Partial<Record<Role, { href: string; label: string }>> = {
+  admin: { href: "/admin", label: "Admin dashboard" },
+  supplier: { href: "/supplier", label: "Supplier dashboard" },
+  buyer: { href: "/buyer", label: "Buyer dashboard" },
+  financier: { href: "/financier", label: "Financier dashboard" },
+};
+
+export const ROLE_BADGE_CLS: Record<Role, string> = {
+  admin: "bg-gp-soft text-gp-hover",
+  supplier: "bg-gsuccess/10 text-gsuccess",
+  buyer: "bg-gwarning/10 text-gwarning",
+  financier: "bg-gp-soft text-gp",
+  none: "bg-galt text-gtext2",
+};
+
+const STORAGE_PREFIX = "invoicechain:session:";
+
+function storageKey(address: Address): string {
+  return `${STORAGE_PREFIX}${address.toLowerCase()}`;
+}
+
+/** Expired or corrupt entries are removed on read, so this doubles as the expiry check. */
+function loadStored(address: Address): StoredSession | null {
+  try {
+    const raw = localStorage.getItem(storageKey(address));
+    if (!raw) return null;
+    const s = JSON.parse(raw) as StoredSession;
+    if (typeof s.token !== "string" || !ROLES.includes(s.role) || s.exp <= Date.now()) {
+      localStorage.removeItem(storageKey(address));
+      return null;
+    }
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+/** `exp` from the JWT payload; JWT TTL is 60 min when the claim is missing. */
+function tokenExpiry(token: string): number {
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(atob(payload)) as { exp?: number };
+    if (typeof claims.exp === "number") return claims.exp * 1000;
+  } catch {
+    /* malformed JWT: fall through to the spec TTL */
+  }
+  return Date.now() + 60 * 60 * 1000;
+}
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const { address, isConnected } = useAccount();
+  const { signMessageAsync } = useSignMessage();
+  const hydrated = useHydrated();
+  // Session captured by this browser tab's sign-in; address changes fall back
+  // to the per-address localStorage read, which drops foreign sessions.
+  const [owned, setOwned] = useState<StoredSession | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
+  const [error, setError] = useState<MessagePair | null>(null);
+  const [, setExpiryTick] = useState(0);
+
+  const session = useMemo(() => {
+    // No time check here (render must stay pure): the expiry timer below
+    // clears `owned` at exp, and loadStored drops expired entries on read.
+    if (owned && owned.address.toLowerCase() === address?.toLowerCase()) return owned;
+    if (!hydrated || !address) return null;
+    return loadStored(address);
+  }, [owned, address, hydrated]);
+
+  // Drop the stored entry when the tab's owned session expires (loadStored
+  // already hides it before then).
+  useEffect(() => {
+    if (!owned) return;
+    const t = setTimeout(() => {
+      localStorage.removeItem(storageKey(owned.address));
+      setOwned(null);
+      setExpiryTick((x) => x + 1);
+    }, Math.max(0, owned.exp - Date.now()));
+    return () => clearTimeout(t);
+  }, [owned]);
+
+  const sessionRef = useRef<StoredSession | null>(null);
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+  useEffect(() => {
+    registerTokenProvider(() => sessionRef.current?.token ?? null);
+    return () => registerTokenProvider(null);
+  }, []);
+
+  const signIn = useCallback(async () => {
+    if (!address) return;
+    setSigningIn(true);
+    setError(null);
+    try {
+      const { nonce } = await apiRequest<{ nonce: string; expiresAt: string }>("/auth/nonce", {
+        method: "POST",
+        body: { address },
+        auth: false,
+      });
+      const message = createSiweMessage({
+        domain: window.location.host,
+        address,
+        statement: "Sign in to InvoiceChain",
+        uri: window.location.origin,
+        version: "1",
+        chainId: targetChain.id,
+        nonce,
+        // Tech Spec §5.1: the server checks the message expiry alongside the nonce.
+        expirationTime: new Date(Date.now() + 5 * 60 * 1000),
+      });
+      const signature = await signMessageAsync({ message });
+      const verified = await apiRequest<{ token: string; address: Address; role: string }>(
+        "/auth/verify",
+        { method: "POST", body: { message, signature }, auth: false },
+      );
+      const role = (ROLES as readonly string[]).includes(verified.role)
+        ? (verified.role as Role)
+        : "none";
+      const stored: StoredSession = {
+        token: verified.token,
+        address: verified.address ?? address,
+        role,
+        exp: tokenExpiry(verified.token),
+      };
+      localStorage.setItem(storageKey(address), JSON.stringify(stored));
+      setOwned(stored);
+    } catch (e) {
+      setError(messageFor(e));
+    } finally {
+      setSigningIn(false);
+    }
+  }, [address, signMessageAsync]);
+
+  const signOut = useCallback(() => {
+    if (address) localStorage.removeItem(storageKey(address));
+    setOwned(null);
+    setError(null);
+    setExpiryTick((x) => x + 1);
+  }, [address]);
+
+  const status: SessionStatus = !isConnected || !address
+    ? "signedOut"
+    : signingIn
+      ? "signingIn"
+      : !hydrated
+        ? "checking"
+        : session
+          ? "signedIn"
+          : "signedOut";
+
+  const value = useMemo<SessionContextValue>(
+    () => ({
+      address: session?.address ?? null,
+      role: session?.role ?? null,
+      token: session?.token ?? null,
+      status,
+      error,
+      signIn,
+      signOut,
+    }),
+    [session, status, error, signIn, signOut],
+  );
+
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+}
+
+export function useSession(): SessionContextValue {
+  const ctx = useContext(SessionContext);
+  if (!ctx) throw new Error("useSession must be used inside <SessionProvider>");
+  return ctx;
+}
