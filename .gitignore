@@ -64,3 +64,6 @@ __pycache__/
 # ---- AI coding workflow state (local only) ----
 .zcode/
 .agent-workflow/
+
+# scratch UI demos and probes (local only)
+scratch/

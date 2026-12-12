@@ -1,7 +1,7 @@
 # DOCS — Documentation governance (Full-mode conformance)
 
-Status: IMPLEMENTED (2026-12-12) — phases D0–D3 landed on this branch
-(`3f74b86`, `67b7f01`, `2b67778` + final); cross review pending.
+Status: DONE (2026-12-12) — accepted by cross review round 1
+(`ACCEPT_WITH_NOTES`); phases D0–D3 in `8889430`…HEAD.
 
 ## 1. Goal and scope
 
@@ -121,3 +121,10 @@ into CI later — tracked in Deferred.)
   计划"), not a quick fix pass. This plan is that ruling's deliverable.
 - **2026-12-12 (user, prior)**: `ENGINEERING_STANDARDS.md` is local-only
   (gitignored); plan conforms to that ruling. Evidence: `.gitignore:6`.
+- **2026-12-12 (cross review round 1)**: `ACCEPT_WITH_NOTES`. P1-1
+  `check_g04` vacuous on Windows (`str(Path.parent)` backslashes) — fixed to
+  `as_posix()`, teeth proven by synthetic-orphan probe; P2-1 `scratch/`
+  untracked violated AC-007 clean-status — gitignored. P3 notes: G05 fence
+  stripping is per-line (INFO only); `check=True` traceback without git.
+  Verification: Deterministic: probe output + `python scripts/check_docs.py`
+  → 0 violations.

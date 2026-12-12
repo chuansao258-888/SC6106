@@ -95,7 +95,7 @@ def check_g04(files, v):
         index_text = index.read_text(encoding="utf-8")
         for f in files:
             p = Path(f)
-            if str(p.parent) == d and p.name != "README.md" and p.name not in index_text:
+            if p.parent.as_posix() == d and p.name != "README.md" and p.name not in index_text:
                 v.append(f"DOC-G04 {d}/README.md: does not list {p.name}")
 
 
