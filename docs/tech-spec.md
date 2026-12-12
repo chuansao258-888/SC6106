@@ -212,7 +212,7 @@ construction; fuzz tests check it (TC-C30).
 | `delist(uint256 id)` | invoice supplier, active | status Listed | delete terms; → Confirmed | `Delisted(id)` · `NotInvoiceSupplier`, `NotActive`, `InvalidStatus` |
 | `fund(uint256 id)` | active Financier; not paused; `nonReentrant` | status Listed; now < dueDate | **effects first**: store financier, advance, fundedAt; registry → Financed, transfer token to financier; **then** `safeTransferFrom(financier → supplier, advance)` | `Funded(id, financier, advance)` · `NotActive`, `InvalidStatus`, `InvoiceOverdue` |
 | `repay(uint256 id)` | anyone; **allowed while paused**; `nonReentrant` | status Financed | registry → Repaid; pull `F` from caller; pay holder `financierShare`, supplier remainder | `Repaid(id, payer, financierShare, supplierRemainder)` · `InvalidStatus` |
-| `declareDefault(uint256 id)` | current token holder | status Financed; now > dueDate + gracePeriod | registry.recordDefault | `DefaultDeclared(id)` · `NotTokenHolder`, `InvalidStatus`, `GracePeriodNotOver(availableAt)` |
+| `declareDefault(uint256 id)` | current token holder, active Financier | status Financed; now > dueDate + gracePeriod | registry.recordDefault | `DefaultDeclared(id)` · `NotTokenHolder`, `InvalidStatus`, `GracePeriodNotOver(availableAt)` |
 | `setGracePeriod(uint64)` | `DEFAULT_ADMIN_ROLE` | ≤ 90 days | — | `GracePeriodSet(old, new)` · `GracePeriodTooLong(maxPeriod)` |
 | `pause()` / `unpause()` | `PAUSER_ROLE` | — | — | `Paused` / `Unpaused` |
 
@@ -230,7 +230,7 @@ Already implemented (`contracts/contracts/MockStablecoin.sol`): `decimals() = 2`
 | Double financing | `activeTokenOf[invoiceKey]` checked in `register`; key derived on-chain from registry UEN hashes |
 | Fake invoices | Funding requires Confirmed, which only the named buyer can set |
 | Replay | No off-chain signatures in MVP. FR-20 (P2) would use EIP-712 with nonce + deadline + chainId |
-| Pause | Blocks register / list / fund; `repay` intentionally exempt |
+| Pause | Blocks register / list / fund; `repay` intentionally exempt, and `cancel`, `reject`, `delist`, `declareDefault` stay open so nobody is locked into a position |
 | Arithmetic | Solidity 0.8 checked math; `uint128` amounts; bps bounded; fuzzed split invariant |
 | Time | `block.timestamp` used only at day-level granularity (due dates, 7-day grace); miner drift is irrelevant |
 | Upgradability | None (immutable); redeploy and migrate if required (ADR-005) |
@@ -555,6 +555,8 @@ recorded in NFR-04 and in the Test Report environment section.
 - **2026-12-12**: §2 completed for implementation (plan `docs/plans/mvp-delivery.md` R3, R14, R15):
   `issueDate` added to `InvoiceRegistered`, error names filled in every row, reject reasons, active checks,
   `InvoiceRegistry` pause row, grace-period bounds.
+- **2026-12-13**: §2.4 `declareDefault` also requires an active Financier; §2.6 lists the calls that stay open
+  while paused (both as implemented and pinned by TC-C27, TC-C29).
 - **2026-12-13**: §3.1 records the projection rules (nullable profile columns, no PDF foreign key, `gas_used`,
   `last_block_time`); §3.2 the local `CONFIRMATIONS=0`; §5.2 the duplicate check now reads the chain.
 - **2026-12-12**: §7.2 lists the contract-address and chain variables; §7.3 notes the workflow file exists but

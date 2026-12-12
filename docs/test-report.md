@@ -1,6 +1,7 @@
 # InvoiceChain — Test and Evaluation Report
 
-Status: PLANNED (2026-12-12). Test plan complete. Only the skeleton suites (commit `c85d53c`) and the frontend UI baseline (`3025e62`) have run; every other case is `NOT RUN`.
+Status: IN REVIEW (2026-12-13). Contract (`6133e35`) and backend (`ca1a703`) suites and the UI baseline
+(`3025e62`) have run locally; end-to-end, scenario, deployed and user-testing cases are `NOT RUN`.
 
 > This document owns `TC-` and `BUG-` IDs. Requirements and metrics come from the [PRD](prd.md); designs and
 > threats from the [Tech Spec](tech-spec.md). Results are filled only from real runs, each tagged with commit,
@@ -50,8 +51,8 @@ Status: PLANNED (2026-12-12). Test plan complete. Only the skeleton suites (comm
 
 | Suite | Cases planned | Run | Passed | Failed | Coverage (line / branch) |
 |---|---|---|---|---|---|
-| Contracts (TC-C) | 32 | 1 | 1 | 0 | NOT RUN |
-| Backend (TC-A) | 14 | 10 (skeleton unit tests) | 10 | 0 | NOT RUN |
+| Contracts (TC-C) | 32 | 32 | 32 | 0 | 100 % lines and statements / branch not reported by Hardhat 3 |
+| Backend (TC-A) | 19 | 19 | 19 | 0 | not measured |
 | End-to-end (TC-E) | 8 | 0 | — | — | — |
 | Scenarios (TC-S) | 8 | 0 | — | — | — |
 | User testing (TC-U) | 1 study | 0 | — | — | — |
@@ -68,37 +69,37 @@ Tool: Hardhat 3 node:test + viem (TypeScript) and Solidity tests for fuzz/invari
 | ID | Contract | Case | Req / Threat | Result |
 |---|---|---|---|---|
 | TC-C01 | MockStablecoin | Faucet mints 1,000,000.00 tSGD; second call within 24 h reverts `FaucetCooldown` | FR-19 | **PASS** (`c85d53c`, local, 2026-12-12) |
-| TC-C02 | MockStablecoin | Faucet available again after 24 h (time travel) | FR-19 | NOT RUN |
-| TC-C03 | ParticipantRegistry | Admin onboards each role; event emitted | FR-02 | NOT RUN |
-| TC-C04 | ParticipantRegistry | Non-admin onboard reverts | FR-02, SR-01 | NOT RUN |
-| TC-C05 | ParticipantRegistry | Double onboard / same UEN+role reverts | FR-02 | NOT RUN |
-| TC-C06 | ParticipantRegistry | Suspended participant fails `isActive` | FR-03 | NOT RUN |
-| TC-C07 | InvoiceRegistry | Register mints to supplier with correct stored fields and key | FR-05 | NOT RUN |
-| TC-C08 | InvoiceRegistry | Key is computed from registry UEN hashes, and matches `backend/app/hashing.py` for a fixed vector | SR-10, TH-04 | NOT RUN |
-| TC-C09 | InvoiceRegistry | Duplicate key reverts `DuplicateInvoice` (different docHash, amount and dates) | FR-05, TH-01, TH-02 | NOT RUN |
-| TC-C10 | InvoiceRegistry | Inactive buyer, zero amount, past due date revert | FR-05 | NOT RUN |
-| TC-C11 | InvoiceRegistry | Only the named buyer can confirm or reject | FR-06, FR-07 | NOT RUN |
-| TC-C12 | InvoiceRegistry | `setStatus` / `recordDefault` without `POOL_ROLE` revert | TH-06 | NOT RUN |
-| TC-C13 | InvoiceRegistry | Direct `transferFrom` by the owner reverts (restricted transfers) | TH-06 | NOT RUN |
-| TC-C14 | InvoiceRegistry | Cancel / reject frees the key; re-register succeeds | FR-07, FR-08 | NOT RUN |
-| TC-C15 | InvoiceRegistry | Cancel after Listed reverts `InvalidStatus` | FR-08 | NOT RUN |
-| TC-C16 | InvoiceRegistry | Register reverts while paused | FR-14 | NOT RUN |
-| TC-C17 | FinancingPool | List with valid terms; invalid terms (0 advance, sum > 100 %) revert | FR-09 | NOT RUN |
-| TC-C18 | FinancingPool | Delist returns to Confirmed | FR-10 | NOT RUN |
-| TC-C19 | FinancingPool | Fund transfers advance to supplier and token to financier | FR-11 | NOT RUN |
-| TC-C20 | FinancingPool | Fund by non-financier / suspended financier reverts | FR-11, SR-01 | NOT RUN |
-| TC-C21 | FinancingPool | Fund after due date reverts | FR-11 | NOT RUN |
-| TC-C22 | FinancingPool | Second fund on the same listing reverts | TH-13 | NOT RUN |
-| TC-C23 | FinancingPool | Repay splits F into financierShare and supplierRemainder exactly | FR-12 | NOT RUN |
-| TC-C24 | FinancingPool | Repay works while paused | FR-12, SR-03 | NOT RUN |
-| TC-C25 | FinancingPool | Reentrant malicious token cannot double-pay | TH-07 | NOT RUN |
-| TC-C26 | FinancingPool | Default before due + grace reverts; after succeeds; count +1 | FR-13 | NOT RUN |
-| TC-C27 | FinancingPool | Only token holder may declare default | FR-13 | NOT RUN |
-| TC-C28 | FinancingPool | Grace period setter bounds and access | FR-13 | NOT RUN |
-| TC-C29 | FinancingPool | Pause blocks list / fund | FR-14 | NOT RUN |
-| TC-C30 | FinancingPool | **Fuzz**: for all F, advanceBps, feeBps within bounds, shares sum to F and none is negative | TH-08 | NOT RUN |
-| TC-C31 | System | **Invariant**: a key with a Financed / Repaid / Defaulted token is never free | M-01 | NOT RUN |
-| TC-C32 | System | Full lifecycle integration: onboard → register → confirm → list → fund → repay | FR-02–FR-12 | NOT RUN |
+| TC-C02 | MockStablecoin | Faucet available again after 24 h (time travel) | FR-19 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C03 | ParticipantRegistry | Admin onboards each role; event emitted | FR-02 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C04 | ParticipantRegistry | Non-admin onboard reverts | FR-02, SR-01 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C05 | ParticipantRegistry | Double onboard / same UEN+role reverts | FR-02 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C06 | ParticipantRegistry | Suspended participant fails `isActive` | FR-03 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C07 | InvoiceRegistry | Register mints to supplier with correct stored fields and key | FR-05 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C08 | InvoiceRegistry | Key is computed from registry UEN hashes, and matches `backend/app/hashing.py` for a fixed vector | SR-10, TH-04 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C09 | InvoiceRegistry | Duplicate key reverts `DuplicateInvoice` (different docHash, amount and dates) | FR-05, TH-01, TH-02 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C10 | InvoiceRegistry | Inactive buyer, zero amount, past due date revert | FR-05 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C11 | InvoiceRegistry | Only the named buyer can confirm or reject | FR-06, FR-07 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C12 | InvoiceRegistry | `setStatus` / `recordDefault` without `POOL_ROLE` revert | TH-06 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C13 | InvoiceRegistry | Direct `transferFrom` by the owner reverts (restricted transfers) | TH-06 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C14 | InvoiceRegistry | Cancel / reject frees the key; re-register succeeds | FR-07, FR-08 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C15 | InvoiceRegistry | Cancel after Listed reverts `InvalidStatus` | FR-08 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C16 | InvoiceRegistry | Register reverts while paused | FR-14 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C17 | FinancingPool | List with valid terms; invalid terms (0 advance, sum > 100 %) revert | FR-09 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C18 | FinancingPool | Delist returns to Confirmed | FR-10 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C19 | FinancingPool | Fund transfers advance to supplier and token to financier | FR-11 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C20 | FinancingPool | Fund by non-financier / suspended financier reverts | FR-11, SR-01 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C21 | FinancingPool | Fund after due date reverts | FR-11 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C22 | FinancingPool | Second fund on the same listing reverts | TH-13 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C23 | FinancingPool | Repay splits F into financierShare and supplierRemainder exactly | FR-12 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C24 | FinancingPool | Repay works while paused | FR-12, SR-03 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C25 | FinancingPool | Reentrant malicious token cannot double-pay | TH-07 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C26 | FinancingPool | Default before due + grace reverts; after succeeds; count +1 | FR-13 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C27 | FinancingPool | Only token holder may declare default | FR-13 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C28 | FinancingPool | Grace period setter bounds and access | FR-13 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C29 | FinancingPool | Pause blocks list / fund | FR-14 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C30 | FinancingPool | **Fuzz**: for all F, advanceBps, feeBps within bounds, shares sum to F and none is negative | TH-08 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C31 | System | **Invariant**: a key with a Financed / Repaid / Defaulted token is never free | M-01 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C32 | System | Full lifecycle integration: onboard → register → confirm → list → fund → repay | FR-02–FR-12 | **PASS** (`6133e35`, local, 2026-12-13) |
 
 ---
 
@@ -106,17 +107,20 @@ Tool: Hardhat 3 node:test + viem (TypeScript) and Solidity tests for fuzz/invari
 
 ### 4.1 Gas (NFR-01, M-05)
 
-Measured with the Hardhat gas reporter on the local network. USD cost is computed at a stated gas price and ETH price, both dated.
+Measured with `npx hardhat test nodejs --build-profile production --gas-stats` (optimizer on, 200 runs — the
+profile a deployment uses) at `6133e35` on the local simulated network, 2026-12-13. USD cost is left for the
+Sepolia run, where a real gas price applies. The default profile (optimizer off) gives a lifecycle of 624,616
+on averages, above the target; deployments must use the production profile.
 
 | Transaction | Target | Min | Avg | Max | USD @ — gwei, ETH $— (date) |
 |---|---|---|---|---|---|
-| onboard | — | TBD | TBD | TBD | TBD |
-| register | ≤ 250k | TBD | TBD | TBD | TBD |
-| confirm | — | TBD | TBD | TBD | TBD |
-| list | — | TBD | TBD | TBD | TBD |
-| fund | ≤ 200k | TBD | TBD | TBD | TBD |
-| repay | ≤ 150k | TBD | TBD | TBD | TBD |
-| **Lifecycle total** | < 600k | | TBD | | TBD |
+| onboard | — | 94,711 | 94,718 | 94,723 | NOT RUN |
+| register | ≤ 250k | 213,605 | 225,331 | 230,705 | NOT RUN |
+| confirm | — | 36,181 | 36,181 | 36,181 | NOT RUN |
+| list | — | 78,681 | 78,681 | 78,681 | NOT RUN |
+| fund | ≤ 200k | 154,094 | 155,663 | 164,985 | NOT RUN |
+| repay | ≤ 150k | 93,556 | 95,321 | 102,381 | NOT RUN |
+| **Lifecycle total** | < 600k | | 591,177 (PASS, 1.5 % headroom) | | NOT RUN |
 
 ### 4.2 Service performance
 
@@ -135,25 +139,32 @@ Measured with the Hardhat gas reporter on the local network. USD cost is compute
 
 | Tool | Version | Command | High | Medium | Low | Info |
 |---|---|---|---|---|---|---|
-| Slither | TBD | `slither contracts/ --hardhat-ignore-compile` | NOT RUN | | | |
+| Slither | `uvx --from slither-analyzer` (latest, 2026-12-13) | `slither .` in `contracts/` | 3 (all in dependencies) | 29 (all in dependencies or test-only files) | 23 | 539 |
+
+In the four protocol contracts: 0 High, 0 Medium, 3 Low (`reentrancy-events`), 10 Informational
+(`timestamp`, `pragma`). Run at `6133e35`.
 
 ### 5.2 Triage
 
 | Finding | Severity | Verdict (fixed / false positive / accepted) | Reason | Commit |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| `incorrect-exp` in OpenZeppelin `Math.mulDiv` | High | false positive | `^` is the intended XOR in the library's Newton–Raphson step | — |
+| `incorrect-shift`, `shadowing-state` in forge-std | High | accepted | test library only, never deployed | — |
+| Medium findings (OpenZeppelin `divide-before-multiply`, forge-std internals, `incorrect-equality` / `unused-return` in `*.t.sol`) | Medium | accepted | dependencies or test-only code, never deployed | — |
+| `reentrancy-events` in `FinancingPool.list/delist/declareDefault` | Low | accepted | the event follows a call to the immutable registry set at deployment, not an attacker-controlled address | — |
+| `timestamp` (due date and grace checks) | Info | accepted | day-level granularity, Tech Spec §2.6 | — |
 
 ### 5.3 Manual checklist against the threat model
 
 | Threat | Control verified by | Result |
 |---|---|---|
-| TH-01 – TH-05 | TC-C08, TC-C09, TC-S02 – TC-S05 | NOT RUN |
-| TH-06 | TC-C12, TC-C13 | NOT RUN |
-| TH-07 | TC-C25 | NOT RUN |
-| TH-08 | TC-C30 | NOT RUN |
+| TH-01 – TH-05 | TC-C08, TC-C09, TC-S02 – TC-S05 | partial: TC-C08, TC-C09 **PASS** (`6133e35`); scenarios pending |
+| TH-06 | TC-C12, TC-C13 | **PASS** (`6133e35`) |
+| TH-07 | TC-C25 | **PASS** (`6133e35`) |
+| TH-08 | TC-C30 (1,000 fuzz runs) | **PASS** (`6133e35`) |
 | TH-09 | Review: admin cannot move funds or edit invoices | NOT RUN |
-| TH-10 – TH-12 | TC-A05 – TC-A10, TC-A03 | NOT RUN |
-| TH-13 | TC-C22 | NOT RUN |
+| TH-10 – TH-12 | TC-A05 – TC-A10, TC-A03 | **PASS** (`ca1a703`) |
+| TH-13 | TC-C22 | **PASS** (`6133e35`) |
 
 ---
 
@@ -163,20 +174,27 @@ Measured with the Hardhat gas reporter on the local network. USD cost is compute
 
 | ID | Case | Req / Threat | Result |
 |---|---|---|---|
-| TC-A01 | `/health` returns ok | API-13 | **PASS** (`c85d53c`, local, 2026-12-12) |
+| TC-A01 | `/health` reports db, rpc and last block; 503 only when the database is down | API-13 | **PASS** (`70e1ce1`, local, 2026-12-13) |
 | TC-A02 | Invoice-number variants (`" inv-000123 "`, `INV/123`, `inv_123`, `INV 0123`, `Inv.123`) normalise to `INV123`; same key across UEN case/spacing; different buyer → different key; any PDF byte changes `docHash`; empty number rejected | FR-04, TH-03 | **PASS**: 9 tests (`c85d53c`, local, 2026-12-12) |
-| TC-A03 | Non-PDF, fake `%PDF` MIME, > 5 MB rejected 422 | SR-09, TH-12 | NOT RUN |
-| TC-A04 | Prepare with an active key → 409 and a `duplicate_attempts` row | FR-04, M-01 | NOT RUN |
-| TC-A05 | SIWE happy path returns JWT with role | FR-01 | NOT RUN |
-| TC-A06 | Reused / expired nonce rejected | SR-08, TH-10 | NOT RUN |
-| TC-A07 | Wrong domain or chain in SIWE message rejected | SR-08, TH-10 | NOT RUN |
-| TC-A08 | Admin-only endpoints return 403 for other roles | API-04/05 | NOT RUN |
-| TC-A09 | Indexer: replaying the same block range twice gives identical state | FR-15 | NOT RUN |
-| TC-A10 | Document endpoint denies non-parties | TH-11 | NOT RUN |
-| TC-A11 | Risk score rules fire as specified | FR-17 | NOT RUN |
-| TC-A12 | Metrics endpoint values match DB fixtures | FR-18 | NOT RUN |
-| TC-A13 | Error body follows the `{error:{code,message,details}}` shape | API | NOT RUN |
-| TC-A14 | Render-style `postgres://` URL is rewritten to the psycopg dialect | NFR-06 | NOT RUN |
+| TC-A03 | Non-PDF, fake `%PDF` MIME, > 5 MB rejected 422 | SR-09, TH-12 | **PASS** (`ca1a703`, local, 2026-12-13) |
+| TC-A04 | Prepare with an active key → 409 and a `duplicate_attempts` row | FR-04, M-01 | **PASS** (`ca1a703`, local, 2026-12-13) |
+| TC-A05 | SIWE happy path returns JWT with role | FR-01 | **PASS** (`70e1ce1`, local, 2026-12-13) |
+| TC-A06 | Reused / expired nonce rejected | SR-08, TH-10 | **PASS** (`70e1ce1`, local, 2026-12-13) |
+| TC-A07 | Wrong domain or chain in SIWE message rejected | SR-08, TH-10 | **PASS** (`70e1ce1`, local, 2026-12-13) |
+| TC-A08 | Admin-only endpoints return 403 for other roles | API-04/05 | **PASS** (`70e1ce1`, local, 2026-12-13) |
+| TC-A09 | Indexer: replaying the same block range twice gives identical state | FR-15 | **PASS** (`ca1a703`, local, 2026-12-13) |
+| TC-A10 | Document endpoint denies non-parties | TH-11 | **PASS** (`ca1a703`, local, 2026-12-13) |
+| TC-A11 | Risk score rules fire as specified | FR-17 | **PASS** (`ca1a703`, local, 2026-12-13) |
+| TC-A12 | Metrics endpoint values match DB fixtures | FR-18 | **PASS** (`ca1a703`, local, 2026-12-13) |
+| TC-A13 | Error body follows the `{error:{code,message,details}}` shape | API | **PASS** (`70e1ce1`, local, 2026-12-13) |
+| TC-A14 | Render-style `postgres://` URL is rewritten to the psycopg dialect | NFR-06 | **PASS** (`70e1ce1`, local, 2026-12-13) |
+| TC-A15 | Participant profile returns `uenHash`; duplicate address or UEN+role → 409 | FR-02, API-04 | **PASS** (`70e1ce1`, local, 2026-12-13) |
+| TC-A16 | Prepare returns hashes equal to `hashing.py` (shared vector); one draft per (supplier, key); inactive buyer → 422 | FR-04, SR-10 | **PASS** (`ca1a703`, local, 2026-12-13) |
+| TC-A17 | Indexer against a Hardhat node: register → confirm → list → fund → repay projected with receipt gas; a new indexer resumes from `last_block` without duplicates | FR-15, M-05 | **PASS** (`ca1a703`, local, 2026-12-13) |
+| TC-A18 | Risk score: each rule alone moves the score by its amount; grades at 80/79/60/59; limited-history flag | FR-17 | **PASS** (`ca1a703`, local, 2026-12-13) |
+| TC-A19 | List, detail and marketplace endpoints scope rows by role; role `none` → 403 | FR-16, API-07/11 | **PASS** (`ca1a703`, local, 2026-12-13) |
+
+Backend suite: 80 tests, `uv run pytest -q` → `80 passed` (`ca1a703`, local Postgres 17, 2026-12-13).
 
 ### 6.2 End-to-end (deployed: Render + Sepolia + MetaMask)
 
@@ -299,3 +317,5 @@ Not signed off. To be completed after P4 against the exit criteria in §1.3, wit
   (Sign-off stays directly above). No result cell was altered.
 - **2026-12-12**: Added §6.3 Frontend UI baseline (`TC-UI01`–`TC-UI05`, all
   measured at `3025e62`) and `BUG-01`.
+- **2026-12-13**: Contract suite (TC-C02–TC-C32), coverage, gas and Slither results from `6133e35`; backend
+  suite (TC-A01, TC-A03–TC-A19) from `70e1ce1` / `ca1a703`; TC-A15–TC-A19 added.
