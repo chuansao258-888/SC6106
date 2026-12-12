@@ -12,6 +12,12 @@ export default defineConfig({
       },
     },
   },
+  test: {
+    solidity: {
+      // TC-C30 asks for 1000 fuzz cases; the setting is profile-wide, not per-test.
+      fuzz: { runs: 1000 },
+    },
+  },
   networks: {
     hardhatMainnet: { type: "edr-simulated", chainType: "l1" },
     sepolia: {
