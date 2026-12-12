@@ -53,6 +53,57 @@ Check the tree: `python scripts/check_docs.py` (exits non-zero on any `DOC-G` vi
 
 ## Deployment
 
-- **Contracts**: Sepolia testnet. Addresses and verification links will be listed here after deployment.
-- **App**: Render Blueprint (`render.yaml`). In Render, choose *New → Blueprint*, select the repo, then fill in the
-  `sync: false` variables (RPC URL, frontend origin, API URL).
+These steps have not been run yet: as of 2026-12-12 there is no live Sepolia or Render deployment, and
+the deployed-environment rows in the Test Report read `NOT RUN`.
+
+### Local stack
+
+```bash
+docker compose up -d db                       # Postgres 17
+
+cd contracts && npm ci
+npx hardhat node                              # keep running in its own terminal
+npx hardhat ignition deploy ignition/modules/InvoiceChain.ts --network localhost
+```
+
+Open a second terminal. Copy the four addresses from
+`contracts/ignition/deployments/chain-31337/deployed_addresses.json` into `CONTRACT_ADDRESSES`
+(`backend/.env`) and `NEXT_PUBLIC_CONTRACT_ADDRESSES` (`frontend/.env.local`), and set `START_BLOCK`
+to the deployment block. That folder is gitignored — local artifacts never get committed.
+
+```bash
+cd backend && cp .env.example .env && uv sync
+uv run alembic upgrade head
+uv run uvicorn app.main:app --reload          # http://localhost:8000/docs
+
+cd frontend && cp .env.example .env.local && npm ci
+npm run dev                                   # http://localhost:3000
+```
+
+### Sepolia contracts
+
+Secrets go into the Hardhat keystore (the config reads them with `configVariable`); never put them in
+a committed file. From `contracts/`:
+
+```bash
+npx hardhat keystore set SEPOLIA_RPC_URL
+npx hardhat keystore set SEPOLIA_PRIVATE_KEY
+npx hardhat keystore set ETHERSCAN_API_KEY
+
+npx hardhat ignition deploy ignition/modules/InvoiceChain.ts --network sepolia \
+  --parameters '{"InvoiceChainModule":{"gracePeriod":600}}'
+```
+
+`gracePeriod: 600` (seconds) lets a default be declared live in a demo; drop the `--parameters` flag
+to keep the 7-day default. Add `--verify` to publish sources to Etherscan. After the deploy succeeds,
+write the four addresses and the deployment block to `contracts/deployments/sepolia.json` and commit
+it. Do this only after a real deploy.
+
+### Render
+
+Render dashboard → *New → Blueprint* → select this repo (`render.yaml`). The Blueprint creates the API,
+the web service and the Postgres DB on free plans; fill the `sync: false` values in the dashboard
+(`RPC_URL`, `FRONTEND_ORIGIN`, `CONTRACT_ADDRESSES`, `START_BLOCK`, `NEXT_PUBLIC_API_URL`,
+`NEXT_PUBLIC_SEPOLIA_RPC_URL`, `NEXT_PUBLIC_CONTRACT_ADDRESSES`). `DATABASE_URL` and `JWT_SECRET` are
+filled automatically. Migrations run at service start (`alembic upgrade head`). Free web services sleep when idle, so the
+first request after a pause takes 30–60 s (cold start, NFR-04); the free Postgres expires after 30 days.

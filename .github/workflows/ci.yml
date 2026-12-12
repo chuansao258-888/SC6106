@@ -1,0 +1,73 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: contracts/package-lock.json
+      - run: npm ci
+      - run: npx hardhat build
+      - run: npx hardhat test --coverage
+
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: invoicechain
+          POSTGRES_PASSWORD: invoicechain
+          POSTGRES_DB: invoicechain
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U invoicechain"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync
+      - run: uv run ruff check
+      - run: uv run pytest
+        env:
+          DATABASE_URL: postgresql+psycopg://invoicechain:invoicechain@localhost:5432/invoicechain
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_PUBLIC_CHAIN_ID: "31337"
+      NEXT_PUBLIC_CONTRACT_ADDRESSES: '{"MockStablecoin":"0x0000000000000000000000000000000000000001","ParticipantRegistry":"0x0000000000000000000000000000000000000002","InvoiceRegistry":"0x0000000000000000000000000000000000000003","FinancingPool":"0x0000000000000000000000000000000000000004"}'
+      NEXT_PUBLIC_SEPOLIA_RPC_URL: https://rpc.sepolia.org
+      NEXT_PUBLIC_EXPLORER_URL: https://sepolia.etherscan.io
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
