@@ -1,7 +1,7 @@
 # MVP Delivery — contracts, backend, frontend, local end-to-end
 
 Status: IN REVIEW (2026-12-13) — C1a, C1b, B1, B2, F1, F2, D1 merged on
-`feat/mvp-delivery`; E1 paused mid-run (§13).
+`feat/mvp-delivery`; E1 paused mid-run (§12).
 
 ## 1. Goal and scope
 
@@ -284,7 +284,7 @@ None blocking. Non-blocking: whether `/metrics` needs a chart library — the
 default is plain SVG bars built from `components/ui` tokens; a library would
 need its own ruling (F2).
 
-## 13. Progress and handoff (2026-12-13)
+## 12. Progress and handoff (2026-12-13)
 
 | Phase | State | Commit |
 |---|---|---|
@@ -319,7 +319,7 @@ E1 state when paused:
 To resume: review `96b0674` (especially the frontend edits), restart the
 database, then continue E1 from the TC-E01 failure.
 
-## 12. Change Log
+## 13. Change Log
 
 - **2026-12-12**: Plan created on `feat/mvp-delivery`.
 - **2026-12-12 (plan review round 1)**: P1 F-01 C1 split into C1a/C1b so
@@ -328,5 +328,5 @@ database, then continue E1 from the TC-E01 failure.
   AC-201 range; P3 F-07 §5.1/§5.2 doc sync in the Documentation Contract;
   P3 F-08 AC-209 lag proof, 768 px in TC-F03. User ruling the same day: all
   browser testing runs once in E1. Verdict after revision: ACCEPT.
-- **2026-12-13**: Phases C1a–F2 and D1 merged (§13); rulings R17–R20 added;
-  E1 paused by the user, progress recorded in §13.
+- **2026-12-13**: Phases C1a–F2 and D1 merged (§12); rulings R17–R20 added;
+  E1 paused by the user, progress recorded in §12.
