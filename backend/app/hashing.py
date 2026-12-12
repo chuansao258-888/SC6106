@@ -1,9 +1,11 @@
-"""Canonical invoice hashing. Must stay byte-for-byte identical to the frontend and Solidity tests.
+"""Canonical invoice hashing (Tech Spec §2.3, ADR-002).
 
-invoiceKey = keccak256(abi.encode("INVOICECHAIN_V1", supplierUEN, buyerUEN, normInvoiceNo))
-dataHash   = keccak256(abi.encode(invoiceKey, amountCents, currency, issueDate, dueDate))
-docHash    = sha256(pdfBytes)
-Dates are unix seconds at 00:00 UTC.
+Must match InvoiceRegistry and the frontend byte for byte:
+    uenHash       = keccak256(bytes(normUEN))
+    invoiceNoHash = keccak256(bytes(normInvoiceNo))
+    invoiceKey    = keccak256(abi.encode(KEY_DOMAIN, supplierUenHash, buyerUenHash, invoiceNoHash))
+    KEY_DOMAIN    = keccak256("INVOICECHAIN_INVOICE_KEY_V1")
+    docHash       = sha256(pdfBytes)
 """
 
 import hashlib
@@ -12,7 +14,7 @@ import re
 from eth_abi import encode
 from eth_utils import keccak
 
-DOMAIN = "INVOICECHAIN_V1"
+KEY_DOMAIN = keccak(text="INVOICECHAIN_INVOICE_KEY_V1")
 _SEPARATORS = re.compile(r"[\s\-/_.]")
 _NUMERIC_TAIL = re.compile(r"^(.*?)(\d+)$")
 
@@ -35,20 +37,19 @@ def normalize_invoice_no(invoice_no: str) -> str:
     return value
 
 
-def invoice_key(supplier_uen: str, buyer_uen: str, invoice_no: str) -> bytes:
-    return keccak(
-        encode(
-            ["string", "string", "string", "string"],
-            [DOMAIN, normalize_uen(supplier_uen), normalize_uen(buyer_uen), normalize_invoice_no(invoice_no)],
-        )
-    )
+def uen_hash(uen: str) -> bytes:
+    return keccak(text=normalize_uen(uen))
 
 
-def data_hash(key: bytes, amount_cents: int, currency: str, issue_date: int, due_date: int) -> bytes:
+def invoice_no_hash(invoice_no: str) -> bytes:
+    return keccak(text=normalize_invoice_no(invoice_no))
+
+
+def invoice_key(supplier_uen_hash: bytes, buyer_uen_hash: bytes, inv_no_hash: bytes) -> bytes:
     return keccak(
         encode(
-            ["bytes32", "uint256", "string", "uint64", "uint64"],
-            [key, amount_cents, currency.strip().upper(), issue_date, due_date],
+            ["bytes32", "bytes32", "bytes32", "bytes32"],
+            [KEY_DOMAIN, supplier_uen_hash, buyer_uen_hash, inv_no_hash],
         )
     )
 
