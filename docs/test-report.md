@@ -57,6 +57,7 @@ Status: IN REVIEW (2026-12-13). Contract (`6133e35`) and backend (`ca1a703`) sui
 | Scenarios (TC-S) | 8 | 0 | — | — | — |
 | User testing (TC-U) | 1 study | 0 | — | — | — |
 | Frontend UI (TC-UI) | 5 | 5 | 5 | 0 | — |
+| Frontend logic (TC-F) | 4 | 2 + unit part of TC-F03 | 2 | 0 | — |
 
 Verdict: not yet assessable (P0 skeleton only).
 
@@ -223,6 +224,17 @@ at 1440×1000.
 | TC-UI04 | Header wordmark and connect button centred on the header row (difference 0.00 px, limit 1.5 px); `tsc`, `eslint`, `next build` clean | UI-G04 | **PASS** (`3025e62`, local, 2026-12-12) |
 | TC-UI05 | `python scripts/check_docs.py` reports 0 violations with `docs/diagrams/ui/` indexed | UI-G05 | **PASS** (docs as of the commit adding this row, local, 2026-12-12) |
 
+### 6.4 Frontend logic (`node --test`)
+
+| ID | Case | Req | Result |
+|---|---|---|---|
+| TC-F01 | TypeScript hashing equals the shared vector of TC-A02 / TC-C08, and the five invoice-number variants normalise to `INV123` | FR-04, TH-03 | **PASS** (`0dde52a`, local, 2026-12-13) |
+| TC-F02 | Every custom error in the four ABIs has a plain-English message; unknown errors still produce text | UR-02 | **PASS** (`0dde52a`, local, 2026-12-13) |
+| TC-F03 | Pages render empty and populated states at 1440 px and 768 px (headless); unit part: term, date and receipt helpers | FR-16, NFR-05 | unit part **PASS** (`0dde52a`); browser part NOT RUN |
+| TC-F04 | `/`: connect → sign in → role in the menu → faucet → cooldown on the second click | FR-01, FR-19 | NOT RUN |
+
+Frontend unit suite: `npm test` → 24 passed (`0dde52a`, local, 2026-12-13).
+
 ---
 
 ## 7. Scenario and Impact Evaluation
@@ -318,4 +330,5 @@ Not signed off. To be completed after P4 against the exit criteria in §1.3, wit
 - **2026-12-12**: Added §6.3 Frontend UI baseline (`TC-UI01`–`TC-UI05`, all
   measured at `3025e62`) and `BUG-01`.
 - **2026-12-13**: Contract suite (TC-C02–TC-C32), coverage, gas and Slither results from `6133e35`; backend
-  suite (TC-A01, TC-A03–TC-A19) from `70e1ce1` / `ca1a703`; TC-A15–TC-A19 added.
+  suite (TC-A01, TC-A03–TC-A19) from `70e1ce1` / `ca1a703`; TC-A15–TC-A19 added; §6.4 frontend logic
+  (TC-F01–TC-F04) added with TC-F01/F02 measured at `0dde52a`.
