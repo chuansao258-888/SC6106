@@ -1,6 +1,7 @@
 # UI-PORT — Genesis design system into frontend/
 
-Status: PLANNED (2026-12-12)
+Status: IMPLEMENTED (2026-12-12) — U1–U4 landed (`7c1916e`, `8cb4106`,
+`7fe00be` + final); cross review pending.
 
 ## 1. Goal and scope
 
@@ -120,6 +121,12 @@ answered in its own feature phase, not here.
 ## 11. Change Log
 
 - **2026-12-12**: Plan created (branch `feat/ui-port`).
+- **2026-12-12**: U1–U4 implemented. Evidence: build + tsc pass; headless
+  audit on `/` — computed family General Sans, 0 external requests, header
+  centre diff 0.00px; `check_docs.py` 0 violations / 17 md; AC-105 full visual
+  audit of unused-yet components (Chip, LedgerStrip, TxDialog) is deferred to
+  the page phases that render them (markup is a verbatim port of the audited
+  demo).
 - **2026-12-12 (plan review round 1)**: P1-1 AC-104 comparison scope defined;
   P2-1 private memory link replaced with measured evidence in the contract;
   P2-2 `LedgerStrip` pure-helper source pinned; P3-1 Demo-controls matrix row;

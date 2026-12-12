@@ -1,6 +1,7 @@
 # Frontend UI — Genesis Design System Contract
 
-Status: PLANNED (2026-12-12)
+Status: IMPLEMENTED (2026-12-12) — port landed on `feat/ui-port`; cross
+review pending.
 
 > This module contract owns the frontend UI rule IDs `UI-G01`–`UI-G05`
 > (plan: [`../plans/ui-port.md`](../plans/ui-port.md)). The Approved Demo
@@ -58,3 +59,5 @@ Status: PLANNED (2026-12-12)
 - **2026-12-12 (plan review, self-check)**: Fonts ruling corrected — CLI
   reachability to Google Fonts proven (HTTP 200), so the ban rationale is
   browser-path unreliability + build determinism, not total unreachability.
+- **2026-12-12**: Status → IMPLEMENTED with plan phases U1–U4 (tokens,
+  self-hosted fonts, shell, 8 components, baseline archival).
