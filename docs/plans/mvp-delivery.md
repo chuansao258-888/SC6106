@@ -1,7 +1,7 @@
 # MVP Delivery — contracts, backend, frontend, local end-to-end
 
-Status: PLANNED (2026-12-12) — plan review round 1 done, findings folded in
-(§12); ready for C1a.
+Status: IN REVIEW (2026-12-13) — C1a, C1b, B1, B2, F1, F2, D1 merged on
+`feat/mvp-delivery`; E1 paused mid-run (§13).
 
 ## 1. Goal and scope
 
@@ -284,6 +284,41 @@ None blocking. Non-blocking: whether `/metrics` needs a chart library — the
 default is plain SVG bars built from `components/ui` tokens; a library would
 need its own ruling (F2).
 
+## 13. Progress and handoff (2026-12-13)
+
+| Phase | State | Commit |
+|---|---|---|
+| C1a | merged | `b54883a` |
+| C1b | merged; results in the Test Report | `6133e35` |
+| B1 | merged | `70e1ce1` |
+| D1 | merged | `084cc68` |
+| F1 | merged | `6740c2a` |
+| B2 | merged | `ca1a703` |
+| F2 | merged (with R19, R20) | `0dde52a` |
+| E1 | paused by the user mid-run; work kept on branch `wip/e1` in worktree `../sc6106-wt/e1`, not reviewed | `96b0674` |
+
+E1 state when paused:
+
+- Written: `contracts/scripts/local-env.ts`, `contracts/scripts/scenarios.ts`
+  (TC-S01–TC-S08), `e2e/` (stack script, injected wallet, 12 browser tests
+  covering TC-E01–TC-E08, TC-F03, TC-F04), README paragraph using
+  `local-env`, a `backend/tests/conftest.py` pin so a local `.env` cannot
+  change the SIWE domain the tests expect.
+- Run so far: the stack starts (chain, API on 8100, web on 3100, indexer
+  synced). TC-E01 fails: after sign-in as the admin account the role label
+  does not appear in the account menu within 10 s. Cause not yet found; the
+  executor had started changing `frontend/src/lib/session.tsx`,
+  `ConnectWallet.tsx` and `HeroConnect.tsx` — unreviewed.
+- Not run: TC-E02–TC-E08, TC-F03 browser part, TC-F04, the scenario script.
+- Lesson recorded for the next run: `node e2e/stack.mjs up` does not exit, so
+  it must run on its own and the tests run in the foreground; every browser
+  wait and every test carries a timeout.
+- Stopped: executor, local stack (ports 3100/8100/8545 free), headless
+  Chromium, the Postgres container (`docker compose up -d db` restarts it).
+
+To resume: review `96b0674` (especially the frontend edits), restart the
+database, then continue E1 from the TC-E01 failure.
+
 ## 12. Change Log
 
 - **2026-12-12**: Plan created on `feat/mvp-delivery`.
@@ -293,3 +328,5 @@ need its own ruling (F2).
   AC-201 range; P3 F-07 §5.1/§5.2 doc sync in the Documentation Contract;
   P3 F-08 AC-209 lag proof, 768 px in TC-F03. User ruling the same day: all
   browser testing runs once in E1. Verdict after revision: ACCEPT.
+- **2026-12-13**: Phases C1a–F2 and D1 merged (§13); rulings R17–R20 added;
+  E1 paused by the user, progress recorded in §13.
