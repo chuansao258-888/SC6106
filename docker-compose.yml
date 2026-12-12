@@ -1,0 +1,14 @@
+# Local development database only. Production uses Render Postgres (see render.yaml).
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: invoicechain
+      POSTGRES_PASSWORD: invoicechain
+      POSTGRES_DB: invoicechain
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:
