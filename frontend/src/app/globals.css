@@ -34,7 +34,7 @@
 @theme {
   --font-display: "General Sans", "DM Sans", sans-serif;
   --font-body: "General Sans", "DM Sans", sans-serif;
-  --font-mono: ui-monospace, "Cascadia Mono", "JetBrains Mono", monospace;
+  --font-mono: ui-monospace, "Cascadia Mono", monospace;
   --font-sans: var(--font-body);
 
   /* indigo is interactive-only */

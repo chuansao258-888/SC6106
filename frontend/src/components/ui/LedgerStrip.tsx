@@ -11,8 +11,9 @@ function stripStatuses(status: InvoiceStatus): InvoiceStatus[] {
 
 function stripProgress(status: InvoiceStatus): number {
   if (DEAD_END.has(status)) return 1;
-  const i = MAIN.indexOf(status);
-  return i < 0 ? 0 : i / (MAIN.length - 1);
+  const nodes = stripStatuses(status);
+  const i = nodes.indexOf(status);
+  return i < 0 ? 0 : i / (nodes.length - 1);
 }
 
 export function LedgerStrip({ status, compact = false }: { status: InvoiceStatus; compact?: boolean }) {

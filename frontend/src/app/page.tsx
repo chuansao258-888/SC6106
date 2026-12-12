@@ -1,4 +1,4 @@
-import { ConnectWallet } from "@/components/ConnectWallet";
+import { HeroConnect } from "@/components/HeroConnect";
 
 export default function Home() {
   return (
@@ -17,8 +17,7 @@ export default function Home() {
             confirmed by the buyer&apos;s own wallet, and financed or repaid atomically on-chain.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <ConnectWallet />
-            <span className="text-xs text-gneutral">Connect a wallet to enter the registry</span>
+            <HeroConnect />
           </div>
         </div>
         <div
