@@ -124,7 +124,7 @@ mapping(bytes32 uenHash => mapping(Role => bool)) private _uenRoleTaken; // one 
 
 | Function | Caller | Checks | Effect | Event / errors |
 |---|---|---|---|---|
-| `onboard(address account, Role role, bytes32 uenHash)` | `KYC_ADMIN_ROLE` | account ≠ 0; role ≠ None; not already onboarded; UEN/role pair not taken | store, active = true | `ParticipantOnboarded(account, role, uenHash)` · `AlreadyOnboarded`, `UenRoleTaken`, `InvalidRole` |
+| `onboard(address account, Role role, bytes32 uenHash)` | `KYC_ADMIN_ROLE` | account ≠ 0; role ≠ None; not already onboarded; UEN/role pair not taken | store, active = true | `ParticipantOnboarded(account, role, uenHash)` · `ZeroAddress`, `AlreadyOnboarded`, `UenRoleTaken`, `InvalidRole` |
 | `setActive(address account, bool active)` | `KYC_ADMIN_ROLE` | onboarded | flag | `ParticipantStatusChanged(account, active)` · `NotOnboarded` |
 | `isActive(address, Role) view` | any | — | — | — |
 | `uenHashOf(address) view` | any | — | — | — |
@@ -165,18 +165,20 @@ uint256 private _nextId = 1;
 
 | Function | Caller | Checks | Effect | Event / errors |
 |---|---|---|---|---|
-| `register(address buyer, bytes32 invoiceNoHash, uint128 amount, uint64 issueDate, uint64 dueDate, bytes32 docHash) returns (uint256)` | active Supplier; not paused | buyer active Buyer; amount > 0; issueDate ≤ now < dueDate; key free | mint to supplier; status Registered; `activeTokenOf[key] = id` | `InvoiceRegistered(id, key, supplier, buyer, amount, dueDate, docHash)` · `DuplicateInvoice(key, existingId)`, `InvalidTerms`, `NotActive` |
-| `confirm(uint256 id)` | invoice buyer, active | status Registered | Confirmed | `InvoiceConfirmed(id)` · `NotInvoiceBuyer`, `InvalidStatus` |
-| `reject(uint256 id, uint8 reason)` | invoice buyer | status Registered | Rejected; free key | `InvoiceRejected(id, reason)` |
-| `cancel(uint256 id)` | invoice supplier | status Registered or Confirmed | Cancelled; free key | `InvoiceCancelled(id)` |
+| `register(address buyer, bytes32 invoiceNoHash, uint128 amount, uint64 issueDate, uint64 dueDate, bytes32 docHash) returns (uint256)` | active Supplier; not paused | buyer active Buyer; amount > 0; issueDate ≤ now < dueDate; key free | mint to supplier; status Registered; `activeTokenOf[key] = id` | `InvoiceRegistered(id, key, supplier, buyer, amount, issueDate, dueDate, docHash)` · `DuplicateInvoice(key, existingId)`, `InvalidTerms`, `NotActive` |
+| `confirm(uint256 id)` | invoice buyer, active | status Registered | Confirmed | `InvoiceConfirmed(id)` · `NotInvoiceBuyer`, `InvalidStatus`, `NotActive` |
+| `reject(uint256 id, uint8 reason)` | invoice buyer (active or not, so a bad invoice can always be refused) | status Registered; reason 1 not recognised, 2 wrong amount, 3 wrong dates, 4 other | Rejected; free key | `InvoiceRejected(id, reason)` · `NotInvoiceBuyer`, `InvalidStatus`, `InvalidReason` |
+| `cancel(uint256 id)` | invoice supplier, active | status Registered or Confirmed | Cancelled; free key | `InvoiceCancelled(id)` · `NotInvoiceSupplier`, `InvalidStatus`, `NotActive` |
 | `setStatus(uint256 id, Status next)` | `POOL_ROLE` | transition allowed by table below | status | `InvoiceStatusChanged(id, prev, next)` |
 | `transferReceivable(uint256 id, address to)` | `POOL_ROLE` | status Listed → used inside `fund` | ERC-721 transfer to financier | `Transfer` |
 | `recordDefault(uint256 id)` | `POOL_ROLE` | status Financed | Defaulted; `defaultCount[buyer]++` | `InvoiceDefaulted(id, buyer)` |
 | `getInvoice(uint256 id) view` | any | — | — | — |
 | `isKeyActive(bytes32) view` | any | — | — | — |
+| `pause()` / `unpause()` | `PAUSER_ROLE` | — | — | `Paused` / `Unpaused` |
 
 Allowed pool transitions: Confirmed→Listed, Listed→Confirmed, Listed→Financed, Financed→Repaid.
-Any other transition reverts `InvalidStatus(id, current)`.
+Any other transition reverts `InvalidStatus(id, current)`; an unknown id reverts `InvalidStatus(id, 0)`. A
+direct token transfer reverts `TransferRestricted()`.
 
 **Transfers are restricted**: `_update` reverts unless it is a mint or the caller holds `POOL_ROLE`. The token
 cannot be traded outside the protocol (secondary trading is a non-goal), and the current owner of a financed
@@ -190,7 +192,7 @@ because those states are only reachable before funding. A key that reached Finan
 ```solidity
 struct Listing { uint16 advanceBps; uint16 feeBps; address financier; uint64 fundedAt; uint128 advance; }
 mapping(uint256 tokenId => Listing) public listings;
-uint64 public gracePeriod = 7 days;   // admin-settable, ≤ 90 days
+uint64 public gracePeriod = 7 days;   // admin-settable, any value ≤ 90 days (a demo deployment may use minutes)
 ```
 
 Economics (flat fee, ADR-004), for face value `F`:
@@ -206,12 +208,12 @@ construction; fuzz tests check it (TC-C30).
 
 | Function | Caller | Checks | Effect | Event / errors |
 |---|---|---|---|---|
-| `list(uint256 id, uint16 advanceBps, uint16 feeBps)` | invoice supplier; not paused | status Confirmed; due in future; 0 < advanceBps; advanceBps + feeBps ≤ 10_000 | store terms; registry → Listed | `Listed(id, advanceBps, feeBps)` · `InvalidTerms` |
-| `delist(uint256 id)` | invoice supplier | status Listed | delete terms; → Confirmed | `Delisted(id)` |
-| `fund(uint256 id)` | active Financier; not paused; `nonReentrant` | status Listed; now < dueDate | **effects first**: store financier, advance, fundedAt; registry → Financed, transfer token to financier; **then** `safeTransferFrom(financier → supplier, advance)` | `Funded(id, financier, advance)` |
-| `repay(uint256 id)` | anyone; **allowed while paused**; `nonReentrant` | status Financed | registry → Repaid; pull `F` from caller; pay holder `financierShare`, supplier remainder | `Repaid(id, payer, financierShare, supplierRemainder)` |
-| `declareDefault(uint256 id)` | current token holder | status Financed; now > dueDate + gracePeriod | registry.recordDefault | `DefaultDeclared(id)` · `GracePeriodNotOver` |
-| `setGracePeriod(uint64)` | `DEFAULT_ADMIN_ROLE` | ≤ 90 days | — | `GracePeriodSet` |
+| `list(uint256 id, uint16 advanceBps, uint16 feeBps)` | invoice supplier, active; not paused | status Confirmed; now < dueDate; 0 < advanceBps; advanceBps + feeBps ≤ 10_000 | store terms; registry → Listed | `Listed(id, advanceBps, feeBps)` · `NotInvoiceSupplier`, `NotActive`, `InvalidStatus`, `InvoiceOverdue`, `InvalidTerms` |
+| `delist(uint256 id)` | invoice supplier, active | status Listed | delete terms; → Confirmed | `Delisted(id)` · `NotInvoiceSupplier`, `NotActive`, `InvalidStatus` |
+| `fund(uint256 id)` | active Financier; not paused; `nonReentrant` | status Listed; now < dueDate | **effects first**: store financier, advance, fundedAt; registry → Financed, transfer token to financier; **then** `safeTransferFrom(financier → supplier, advance)` | `Funded(id, financier, advance)` · `NotActive`, `InvalidStatus`, `InvoiceOverdue` |
+| `repay(uint256 id)` | anyone; **allowed while paused**; `nonReentrant` | status Financed | registry → Repaid; pull `F` from caller; pay holder `financierShare`, supplier remainder | `Repaid(id, payer, financierShare, supplierRemainder)` · `InvalidStatus` |
+| `declareDefault(uint256 id)` | current token holder | status Financed; now > dueDate + gracePeriod | registry.recordDefault | `DefaultDeclared(id)` · `NotTokenHolder`, `InvalidStatus`, `GracePeriodNotOver(availableAt)` |
+| `setGracePeriod(uint64)` | `DEFAULT_ADMIN_ROLE` | ≤ 90 days | — | `GracePeriodSet(old, new)` · `GracePeriodTooLong(maxPeriod)` |
 | `pause()` / `unpause()` | `PAUSER_ROLE` | — | — | `Paused` / `Unpaused` |
 
 ### 2.5 MockStablecoin
@@ -523,7 +525,11 @@ recorded in NFR-04 and in the Test Report environment section.
 
 ## 9. Open Technical Questions and Change Log
 
-- Will the demo deployment use a shorter grace period so that FR-13 can be demonstrated live? (PRD §10 Q3)
+- ~~Will the demo deployment use a shorter grace period?~~ Answered 2026-12-12: yes — the ignition module
+  takes an optional `gracePeriod` parameter; the contract default stays 7 days (PRD §10 Q3).
 - **2026-12-12**: Removed the separate `dataHash` from the earlier baseline. The terms (amount, issue and due
   dates) are stored on-chain and confirmed by the buyer directly, so the extra hash added nothing.
 - **2026-12-12**: Labelled the CI rows (§1.3, §7.3) as `PLANNED (DOC-G05)`; no design content changed.
+- **2026-12-12**: §2 completed for implementation (plan `docs/plans/mvp-delivery.md` R3, R14, R15):
+  `issueDate` added to `InvoiceRegistered`, error names filled in every row, reject reasons, active checks,
+  `InvoiceRegistry` pause row, grace-period bounds.

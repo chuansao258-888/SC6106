@@ -185,8 +185,8 @@ Priority: **P0** = MVP, must pass acceptance · **P1** = planned enhancement · 
 | FR-01 | P0 | Wallet sign-in | MetaMask installed | Connect → sign SIWE message | Session (JWT) bound to the address; role loaded | No wallet → install prompt; wrong chain → switch prompt; expired nonce → re-sign |
 | FR-02 | P0 | Onboard participant | Caller is admin | Enter address, role, UEN → sign tx | Participant active on-chain; profile stored off-chain | Address already onboarded → revert; invalid UEN format → 422 |
 | FR-03 | P0 | Suspend / reactivate participant | Admin | Toggle → sign tx | Suspended address cannot act in any role | — |
-| FR-04 | P0 | Prepare invoice | Active supplier; buyer active | Upload PDF + invoice no., amount, currency, issue and due dates, buyer | Backend stores the PDF, returns `invoiceNoHash`, `dataHash`, `docHash`, `invoiceKey`; frontend recomputes and matches | Not a PDF / > 5 MB → 422; key already active → 409 `DUPLICATE_INVOICE` and the attempt is logged |
-| FR-05 | P0 | Register invoice on-chain | FR-04 done | Sign `register` | Invoice NFT minted to supplier; status `Registered` | Duplicate key → `DuplicateInvoice`; due date not in future → `InvalidDueDate`; inactive buyer → `NotActive` |
+| FR-04 | P0 | Prepare invoice | Active supplier; buyer active | Upload PDF + invoice no., amount, currency, issue and due dates, buyer | Backend stores the PDF, returns `invoiceNoHash`, `docHash`, `invoiceKey`; frontend recomputes and matches | Not a PDF / > 5 MB → 422; key already active → 409 `DUPLICATE_INVOICE` and the attempt is logged |
+| FR-05 | P0 | Register invoice on-chain | FR-04 done | Sign `register` | Invoice NFT minted to supplier; status `Registered` | Duplicate key → `DuplicateInvoice`; due date not in future → `InvalidTerms`; inactive buyer → `NotActive` |
 | FR-06 | P0 | Buyer confirms | Caller is the invoice's buyer; status `Registered` | Review terms and PDF → sign `confirm` | Status `Confirmed` | Wrong caller → `NotInvoiceBuyer` |
 | FR-07 | P0 | Buyer rejects | As FR-06 | Choose reason → sign `reject` | Status `Rejected`; key released | — |
 | FR-08 | P0 | Supplier cancels | Supplier; status `Registered` or `Confirmed` | Sign `cancel` | Status `Cancelled`; key released | Listed or later → `InvalidStatus` |
@@ -307,7 +307,8 @@ Deadline: **to be confirmed**. The phases will be dated once it is known.
 
 1. Deadline and demo format (live or video)?
 2. Can 3–5 practitioners (SME finance staff, bankers) be interviewed for E6, or only student proxies?
-3. Grace period for the demo: use 7 days in config but a short value on a demo deployment?
+3. ~~Grace period for the demo~~ — answered 2026-12-12: 7 days by default, a short value on a demo
+   deployment (Tech Spec §2.4).
 
 ### Interview template (E6)
 
@@ -319,6 +320,8 @@ Deadline: **to be confirmed**. The phases will be dated once it is known.
 
 ## 11. Change Log
 
+- **2026-12-12**: FR-04 no longer lists `dataHash` and FR-05 names `InvalidTerms`, matching the Tech Spec;
+  §10 Q3 answered (plan `docs/plans/mvp-delivery.md` R3, R4).
 - **2026-12-12**: §7 wireframe sentence replaced — Approved Demo baseline now
   archived in `docs/diagrams/ui/` (plan `docs/plans/ui-port.md` U3).
 - **2026-12-12 (user)**: Direction A (invoice finance) chosen; solo developer delivering group-scale scope;
