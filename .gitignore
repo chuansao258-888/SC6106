@@ -3,6 +3,7 @@
 CLAUDE.md
 CLAUDE.local.md
 AGENTS.md
+ENGINEERING_STANDARDS.md
 .agents/
 .codex/
 .cursor/
@@ -59,3 +60,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+
+# ---- AI coding workflow state (local only) ----
+.zcode/
+.agent-workflow/
