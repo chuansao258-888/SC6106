@@ -1,0 +1,61 @@
+# ---- AI / coding-agent files (local only) ----
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.agents/
+.codex/
+.cursor/
+.cursorrules
+.cursorignore
+.windsurf/
+.windsurfrules
+.qwen/
+QWEN.md
+.qoder/
+.gemini/
+GEMINI.md
+.aider*
+.continue/
+.cline/
+.clinerules
+.roo/
+.kiro/
+.github/copilot-instructions.md
+.mcp.json
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+~$*
+.vscode/
+.idea/
+
+# ---- Env / secrets ----
+.env
+.env.*
+!.env.example
+
+# ---- Node / Next.js ----
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+
+# ---- Hardhat ----
+contracts/artifacts/
+contracts/cache/
+contracts/typechain-types/
+contracts/coverage.json
+contracts/ignition/deployments/chain-31337/
+
+# ---- Python ----
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
