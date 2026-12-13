@@ -1,7 +1,8 @@
 # InvoiceChain — Test and Evaluation Report
 
 Status: IN REVIEW (2026-12-13). Contract, backend, frontend, end-to-end and scenario suites have run
-locally (latest at `126d2bb`); the deployed (Sepolia + Render) runs and user testing are `NOT RUN`.
+locally (latest at `126d2bb`); a first deployed (Sepolia + Render) end-to-end pass ran on 2026-12-13
+([acceptance-sepolia-run.md](acceptance-sepolia-run.md)); the Sepolia scenario run and user testing are `NOT RUN`.
 
 > This document owns `TC-` and `BUG-` IDs. Requirements and metrics come from the [PRD](prd.md); designs and
 > threats from the [Tech Spec](tech-spec.md). Results are filled only from real runs, each tagged with commit,
@@ -29,11 +30,11 @@ locally (latest at `126d2bb`); the deployed (Sepolia + Render) runs and user tes
 | Local chain | Hardhat 3.25.0 simulated network (EDR), chain 31337 |
 | Test network | Sepolia 11155111 · deployed 2026-12-13, start block 12328677 |
 | Contract addresses / explorer | [`contracts/deployments/sepolia.json`](../contracts/deployments/sepolia.json) · <https://sepolia.etherscan.io> (sources not verified) |
-| Frontend URL | *pending P4* |
-| API URL | *pending P4* |
+| Frontend URL | <https://invoicechain-web.onrender.com> |
+| API URL | <https://invoicechain-api.onrender.com> |
 | Toolchain | solc 0.8.28 · Node 24.13.1 · Python 3.12 (uv) · pytest · Next.js 16.5.1 |
 | Static analysis | Slither (see §5.1) |
-| Browser | Headless Chromium via `playwright-core` 1.66.0, injected EIP-1193 wallet (`e2e/wallet.mjs`) |
+| Browser | Local: headless Chromium via `playwright-core` 1.66.0, injected EIP-1193 wallet (`e2e/wallet.mjs`). Deployed: the operator's Chrome with MetaMask |
 
 ### 1.3 Entry and exit criteria
 
@@ -54,14 +55,15 @@ locally (latest at `126d2bb`); the deployed (Sepolia + Render) runs and user tes
 |---|---|---|---|---|---|
 | Contracts (TC-C) | 37 | 37 | 37 | 0 | 100 % lines and statements / branch not reported by Hardhat 3 |
 | Backend (TC-A) | 29 | 28 (TC-A21 retired) | 28 | 0 | not measured |
-| End-to-end (TC-E) | 9 | 9 local, 0 deployed | 9 | 0 | — |
+| End-to-end (TC-E) | 9 | 9 local; deployed 7 (2 in part) | 9 local; deployed 5 | 0 | — |
 | Scenarios (TC-S) | 10 | 10 local, 0 Sepolia | 10 | 0 | — |
 | User testing (TC-U) | 1 study | 0 | — | — | — |
 | Frontend UI (TC-UI) | 5 | 5 | 5 | 0 | — |
 | Frontend logic (TC-F) | 6 | 6 | 6 | 0 | — |
 
-Verdict: every local case passes. Not signed off: exit criterion 4 needs the Sepolia run, and the deployed
-TC-E runs and user testing are still open.
+Verdict: every local case passes; on the deployed stack TC-E03–E06, E08 and E09 pass, TC-E01 and TC-E02 ran
+in part and TC-E07 is open. Not signed off: exit criterion 4 needs M-02 on Sepolia, exit criterion 5 has
+BUG-12 (S2) open, and user testing is still open.
 
 ---
 
@@ -137,9 +139,9 @@ on averages, above the target; deployments must use the production profile.
 | Measure | Target | Method | Result |
 |---|---|---|---|
 | API p95, list endpoints, 1,000 invoices | ≤ 500 ms (NFR-02) | `hey`/`k6` 200 requests against warm Render instance | TBD |
-| Indexer lag | ≤ 30 s (NFR-03) | `/metrics` lag sampled every 10 s over 1 h | TBD |
+| Indexer lag | ≤ 30 s (NFR-03) | `/metrics` lag sampled every 10 s over 1 h | TBD by this method. Spot readings during the Sepolia pass: 43.6–62.6 s, above target ([record](acceptance-sepolia-run.md) §4) |
 | Cold start | ≤ 60 s documented (NFR-04) | First request after 20 min idle, 5 samples | TBD |
-| Registration → funds received | < 10 min (M-03) | Block timestamps in TC-S01 | 4 s on the local chain; Sepolia NOT RUN |
+| Registration → funds received | < 10 min (M-03) | Block timestamps in TC-S01 | 4 s on the local chain; Sepolia: 7.9 min median over 2 manual invoices, operator-paced ([record](acceptance-sepolia-run.md) §4) |
 
 ---
 
@@ -221,25 +223,30 @@ Backend suite: `uv run pytest -q` → `107 passed` with a Hardhat node running (
 Local run: `npm test` in `e2e/` against a fresh Hardhat node, API and production web build, 600 s grace
 period, headless Chromium with the injected wallet. 13 tests (TC-E01–E09, TC-F03 ×3, TC-F04), `13 pass, 0 fail`
 at `3419ecc`; before TC-E09 existed, 12 tests passed
-207 s, twice in a row on 2026-12-13. Screenshots land in `e2e/artifacts/` (gitignored). The deployed run with
-MetaMask is NOT RUN.
+207 s, twice in a row on 2026-12-13. Screenshots land in `e2e/artifacts/` (gitignored). The deployed run was
+done by hand on 2026-12-13 with the operator's MetaMask against the Render services and the Sepolia contracts;
+transactions, balances and screens are in [acceptance-sepolia-run.md](acceptance-sepolia-run.md) (deploy
+commit not read from Render; repository `main` was `861ef12`).
 
 | ID | Journey | Evidence to record | Result |
 |---|---|---|---|
-| TC-E01 | Sign in per role; wrong-network prompt | Screenshot | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
-| TC-E02 | Two companies and one individual verify themselves on `/account` and add their roles (the individual is refused supplier and buyer); the admin suspends and reactivates one | Screenshots, tx hashes | local **PASS** (`fd5ef88`, local, 2026-12-13); deployed NOT RUN |
-| TC-E03 | Supplier uploads and registers | Tx hash, indexed within lag | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
-| TC-E04 | Buyer confirms; supplier lists | Tx hashes | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
-| TC-E05 | Financier funds; balances change | Tx hash, balances before/after | local **PASS** (`126d2bb`, local, 2026-12-13): supplier +16,605,000 cents; deployed NOT RUN |
-| TC-E06 | Buyer repays; split received | Tx hash, balances | local **PASS** (`126d2bb`, local, 2026-12-13): financier +16,974,000, supplier +1,476,000 cents; deployed NOT RUN |
-| TC-E07 | Default after grace (short-grace deployment) | Tx hash | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
-| TC-E08 | Admin pause; register blocked, repay works | Tx hashes | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
-| TC-E09 | One wallet verifies its company and adds supplier, buyer and financier on `/account`; three open tabs; an invoice to itself is refused (`SameParty`) | Screenshots | local **PASS** (`fd5ef88`, local, 2026-12-13); deployed NOT RUN |
+| TC-E01 | Sign in per role; wrong-network prompt | Screenshot | local **PASS** (`126d2bb`, local, 2026-12-13); deployed PARTIAL (Sepolia, 2026-12-13): admin signed in fresh and opened the console; the other roles reused stored sessions; wrong-network prompt not run (operator decision) |
+| TC-E02 | Two companies and one individual verify themselves on `/account` and add their roles (the individual is refused supplier and buyer); the admin suspends and reactivates one | Screenshots, tx hashes | local **PASS** (`fd5ef88`, local, 2026-12-13); deployed PARTIAL (Sepolia, 2026-12-13): two companies and one individual verified and added their roles, the individual was refused supplier and buyer; the 9-digit UEN form was refused (BUG-12); suspend/reactivate not run |
+| TC-E03 | Supplier uploads and registers | Tx hash, indexed within lag | local **PASS** (`126d2bb`, local, 2026-12-13); deployed **PASS** (Sepolia, 2026-12-13): `0x4175…9193`, PDF hash on chain, indexed 36 s after the receipt; a re-typed duplicate refused with no transaction |
+| TC-E04 | Buyer confirms; supplier lists | Tx hashes | local **PASS** (`126d2bb`, local, 2026-12-13); deployed **PASS** (Sepolia, 2026-12-13): confirm `0x54b9…452b`, list `0xbf78…2d94` |
+| TC-E05 | Financier funds; balances change | Tx hash, balances before/after | local **PASS** (`126d2bb`, local, 2026-12-13): supplier +16,605,000 cents; deployed **PASS** (Sepolia, 2026-12-13): `0x7347…db5c`; supplier +4,500,000, financier −4,500,000 cents, pool 0 |
+| TC-E06 | Buyer repays; split received | Tx hash, balances | local **PASS** (`126d2bb`, local, 2026-12-13): financier +16,974,000, supplier +1,476,000 cents; deployed **PASS** (Sepolia, 2026-12-13): `0x3365…74c5`; financier +4,600,000, supplier +400,000, buyer −5,000,000 cents |
+| TC-E07 | Default after grace (short-grace deployment) | Tx hash | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN (needs due date + 600 s; earliest due date is the next day) |
+| TC-E08 | Admin pause; register blocked, repay works | Tx hashes | local **PASS** (`126d2bb`, local, 2026-12-13); deployed **PASS** (Sepolia, 2026-12-13): pause both, register reverts `EnforcedPause` (simulated; the page did not block it, BUG-13), repay `0xbc27…2e9e` succeeded while paused, unpause |
+| TC-E09 | One wallet verifies its company and adds supplier, buyer and financier on `/account`; three open tabs; an invoice to itself is refused (`SameParty`) | Screenshots | local **PASS** (`fd5ef88`, local, 2026-12-13); deployed **PASS** (Sepolia, 2026-12-13): one wallet held all three roles in three tabs; an invoice to itself reverts `SameParty` (simulated; the page did not block it, BUG-13) |
 
 A manual pass on the same local stack, using the operator's own MetaMask install instead of
 the injected EIP-1193 wallet, re-walked the paths of TC-E01 and TC-E03–TC-E06 by hand and
 added a refused duplicate and a refused buyer workspace. Its transactions, balances and gas
 are recorded in [acceptance-wallet-run.md](acceptance-wallet-run.md).
+
+Deployed gas is not comparable with §4.1: MetaMask routed the deployed transactions through its
+smart-account contract, so each receipt includes the wallet's own routing (record §5).
 
 ### 6.3 Frontend UI baseline
 
@@ -296,13 +303,13 @@ build in §4.1.
 
 | Metric | Baseline | Target | Measured | Verdict |
 |---|---|---|---|---|
-| M-01 duplicates rejected | undetectable | 100 % | 3 / 3 rejected (TC-S02–S04) | **PASS** |
+| M-01 duplicates rejected | undetectable | 100 % | 3 / 3 rejected (TC-S02–S04); Sepolia: 1 / 1 (TC-E03 deployed) | **PASS** |
 | M-02 unconfirmed invoices fundable | — | 0 % | 0 % (TC-S05) | **PASS** |
-| M-03 registration → funds | days–weeks (E6) | < 10 min | 4 s between the register and fund blocks (TC-S01, local chain) | **PASS** (local; Sepolia NOT RUN) |
+| M-03 registration → funds | days–weeks (E6) | < 10 min | 4 s between the register and fund blocks (TC-S01, local chain); Sepolia: 7.9 min median, 2 manual samples | **PASS** (local and Sepolia) |
 | M-04 verification contacts | ≥ 1 (E6) | 0 | TBD (process comparison) | — |
-| M-05 lifecycle gas | — | < 610k | 601,946 (production build, TC-S01 path, §4.1) | **PASS** |
+| M-05 lifecycle gas | — | < 610k | 601,946 (production build, TC-S01 path, §4.1); Sepolia: 2,875,559 reported, not judgeable (smart-account routing, record §5) | **PASS** (local) |
 | M-06 SUS | — | ≥ 70 | TBD | — |
-| M-07 transitions with events | — | 100 % | 5 / 5 (TC-S01) | **PASS** |
+| M-07 transitions with events | — | 100 % | 5 / 5 (TC-S01); Sepolia: 2 / 2 invoices with events | **PASS** |
 
 ### 7.3 User testing (TC-U01)
 
@@ -322,16 +329,16 @@ rate per task, the time per task, the SUS mean and SD, notable quotes, and the c
 | Requirement | Design | Tests | Result |
 |---|---|---|---|
 | FR-01 wallet sign-in | Tech Spec §4 API-01/02, §5.1 | TC-A05–A07, TC-E01 | **PASS** (local) |
-| FR-02/03 identity, roles, suspension | §2.2 | TC-C03–C06, TC-C33, TC-C34, TC-C37, TC-A26–A29, TC-F06, TC-E02, TC-E09 | **PASS** (local) |
+| FR-02/03 identity, roles, suspension | §2.2 | TC-C03–C06, TC-C33, TC-C34, TC-C37, TC-A26–A29, TC-F06, TC-E02, TC-E09 | **PASS** (local); Sepolia in part, BUG-12 open |
 | FR-04 prepare | §3, API-06, §5.2 | TC-A02, TC-A03, TC-A04 | **PASS** (local) |
-| FR-05 register | §2.3 | TC-C07–C10, TC-C35, TC-S09, TC-E03, TC-E09 | **PASS** (local) |
-| FR-06/07 confirm / reject | §2.3 | TC-C11, TC-C14, TC-E04 | **PASS** (local) |
+| FR-05 register | §2.3 | TC-C07–C10, TC-C35, TC-S09, TC-E03, TC-E09 | **PASS** (local and Sepolia; BUG-13 open) |
+| FR-06/07 confirm / reject | §2.3 | TC-C11, TC-C14, TC-E04 | **PASS** (local; confirm also Sepolia) |
 | FR-08 cancel | §2.3 | TC-C14, TC-C15 | **PASS** (local) |
 | FR-09/10 list / delist | §2.4 | TC-C17, TC-C18 | **PASS** (local) |
-| FR-11 fund | §2.4, §5.3 | TC-C19–C22, TC-C36, TC-S10, TC-E05 | **PASS** (local) |
-| FR-12 repay | §2.4 | TC-C23, TC-C24, TC-E06 | **PASS** (local) |
+| FR-11 fund | §2.4, §5.3 | TC-C19–C22, TC-C36, TC-S10, TC-E05 | **PASS** (local and Sepolia) |
+| FR-12 repay | §2.4 | TC-C23, TC-C24, TC-E06 | **PASS** (local and Sepolia) |
 | FR-13 default | §2.4 | TC-C26–C28, TC-E07 | **PASS** (local) |
-| FR-14 pause | §2.4, §2.6 | TC-C16, TC-C29, TC-E08 | **PASS** (local) |
+| FR-14 pause | §2.4, §2.6 | TC-C16, TC-C29, TC-E08 | **PASS** (local and Sepolia; BUG-13 open) |
 | FR-15 indexer | §3.2 | TC-A09 | **PASS** (local) |
 | FR-17 risk | §3.3 | TC-A11 | **PASS** (local) |
 | FR-18 metrics | API-12 | TC-A12 | **PASS** (local) |
@@ -358,6 +365,9 @@ rate per task, the time per task, the SUS mean and SD, notable quotes, and the c
 | BUG-09 | S3 | Manual run | After an account switch two MetaMask connectors were connected (EIP-6963 discovery), so Disconnect left the wallet connected | Fixed | `ee87f08` |
 | BUG-10 | S2 | TC-F03 / TC-E02 | After a reload a dashboard's first query could go out before the session token was set (401) | Fixed | `a44ea13` |
 | BUG-11 | S3 | TC-E09 | A revert the node reported only as text showed the raw message instead of the plain one | Fixed | `a44ea13` |
+| BUG-12 | S2 | TC-E02 (deployed) | `/account` accepts only an 8-digit UEN (`frontend/src/app/account/page.tsx:31`), so a company with a 9-digit UEN such as `201912345K` cannot verify; the page's own example and the backend accept 9 digits | Open | — |
+| BUG-13 | S3 | TC-E08, TC-E09 (deployed) | Registering an invoice to oneself, or while paused, is not checked before the wallet opens: the transaction reaches MetaMask, and confirming it would send a reverting transaction and spend gas. The contracts refuse both (`SameParty`, `EnforcedPause`) | Open | — |
+| BUG-14 | S4 | TC-E08 (deployed) | Navigation tooltip reads "Sign in as a admin to open this" | Open | — |
 
 ### 9.2 Known limitations (design-level, from PRD §8 and Tech Spec §8)
 
@@ -375,6 +385,9 @@ Not signed off. To be completed after P4 against the exit criteria in §1.3, wit
 
 ## 11. Change Log
 
+- **2026-12-13**: First deployed end-to-end pass (Sepolia + Render, operator's MetaMask), recorded in
+  `acceptance-sepolia-run.md`: deployed cells of TC-E01–E09, §1.2 URLs, §4.2 M-03 and spot lag readings,
+  M-01/03/05/07 Sepolia values, traceability, BUG-12–BUG-14. Local results unchanged.
 - **2026-12-13**: Linked the manual real-MetaMask acceptance record (`acceptance-wallet-run.md`) from the end-to-end results, which stays `NOT RUN` for deployed environments. No result cell was altered.
 - **2026-12-12**: Added this Change Log as the final section per `DOC-G07`
   (Sign-off stays directly above). No result cell was altered.
