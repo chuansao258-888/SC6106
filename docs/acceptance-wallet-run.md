@@ -79,10 +79,15 @@ getInvoice(12)  status 5 (Repaid)
                 issue    2026-12-13      due 2027-01-12
                 invoiceKey 0x02ccad336dd42e225db448b6a30992cbb55996f1d356feece9fe6a6b8ad2aaab
                 docHash    0x0000000000000000000000000000000000000000000000000000000000000000
-ownerOf(12)     0x7ac1c7fb0C77332b2d74688fcA86B9c9A3d5b028   (the NFT moved to the
-                                                               financier at funding and
-                                                               back on settlement)
+ownerOf(12)     0x7ac1c7fb0C77332b2d74688fcA86B9c9A3d5b028
 ```
+
+Correction (2026-12-13): this record first annotated the `ownerOf(12)` line as "the NFT moved to the
+financier at funding and back on settlement". `FinancingPool.repay` does not move the token, at the
+build under test (`45eec9e`) or later: funding transfers it to the financier and it stays there after
+repayment, which the Sepolia pass confirmed ([acceptance-sepolia-run.md](acceptance-sepolia-run.md)
+§3.2). The value above therefore conflicts with the contract and cannot be re-read, because this chain
+was disposable; treat it as unverified.
 
 The invoice page renders the full trail `REGI · CONF · LIST · FINA · REPA` with the status
 `Repaid`, which is the same token identity from registration to settlement.
@@ -157,4 +162,5 @@ Not shown here, unchanged by this run:
 
 | Date | Change |
 |---|---|
+| 2026-12-13 | Correction to §4.1: the `ownerOf(12)` annotation contradicted `FinancingPool.repay`; the value is marked unverified. |
 | 2026-12-13 | First record: live acceptance pass with the operator's own MetaMask wallet on the local stack — funding `INV-2026-0103`, registering token `#12`, the refused duplicate, buyer confirmation, listing, financing by a separate participant, repayment, the refused buyer workspace, and the three-way balance reconciliation. |
