@@ -60,14 +60,8 @@ export function ConnectWallet() {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="inline-flex h-9 items-center gap-2 rounded-full border border-gborder bg-gsurface pl-1.5 pr-3 text-sm transition-colors hover:bg-galt"
+        className="inline-flex h-9 items-center gap-2 rounded-full border border-gborder bg-gsurface px-3 text-sm transition-colors hover:bg-galt"
       >
-        <span
-          aria-hidden
-          className="flex h-6 w-6 items-center justify-center rounded-full bg-gp text-xs font-semibold text-white"
-        >
-          0x
-        </span>
         <span className="font-mono text-xs text-gtext2">{short}</span>
         <span aria-hidden className={`text-gneutral transition-transform ${open ? "rotate-180" : ""}`}>
           ▾
