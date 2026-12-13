@@ -93,6 +93,9 @@ export function useTx(): UseTxResult {
       setActive(true);
       setPhase(0);
 
+      // LB-02a: later steps simulate at the previous receipt's block, never at
+      // latest, so a stale load-balanced RPC node cannot fake a revert.
+      let previousReceipt: TransactionReceipt | undefined;
       for (let i = 0; i < txSteps.length; i++) {
         const step = txSteps[i];
         setStepIndex(i);
@@ -106,7 +109,7 @@ export function useTx(): UseTxResult {
               functionName: step.functionName,
               args: step.args ?? [],
               value: step.value,
-            });
+            }, previousReceipt?.blockNumber);
             if (stale()) return false;
             if (blocked) {
               setError(blocked);
@@ -132,6 +135,7 @@ export function useTx(): UseTxResult {
             });
             return false;
           }
+          previousReceipt = receipt;
           opts?.onStep?.(receipt, i);
           if (stale()) return false;
           setPhase(2);
