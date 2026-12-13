@@ -7,7 +7,8 @@ import { useAccount, useConnect, useDisconnect } from "wagmi";
 import { Btn } from "@/components/ui/Btn";
 import { MetaPill } from "@/components/ui/MetaPill";
 import { shortAddr } from "@/lib/format";
-import { DASHBOARDS, ROLE_BADGE_CLS, useSession } from "@/lib/session";
+import { ROLE_BADGE_CLS, useSession } from "@/lib/session";
+import { dashboardsFor } from "@/lib/roles";
 import { useHydrated } from "@/lib/useHydrated";
 
 export function ConnectWallet() {
@@ -49,8 +50,8 @@ export function ConnectWallet() {
   }
 
   const short = shortAddr(address);
-  const dashboard = session.role ? DASHBOARDS[session.role] : undefined;
-  const signedIn = session.status === "signedIn" && session.role;
+  const dashboards = dashboardsFor(session.roles);
+  const signedIn = session.status === "signedIn";
 
   return (
     <div ref={box} className="relative">
@@ -80,23 +81,28 @@ export function ConnectWallet() {
           <div className="px-3 py-2.5">
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-medium">{chain?.name ?? "Unsupported network"}</p>
-              {signedIn && <MetaPill cls={ROLE_BADGE_CLS[session.role!]}>{session.role}</MetaPill>}
+              {signedIn && session.roles.map((role) => <MetaPill key={role} cls={ROLE_BADGE_CLS[role]}>{role}</MetaPill>)}
             </div>
             <p className="mt-1 break-all font-mono text-[11px] text-gneutral">{address}</p>
           </div>
 
           {session.status === "signedIn" ? (
             <nav className="mt-1">
-              {dashboard && (
+              {dashboards.map((role) => {
+                const dashboard = { admin: "Admin dashboard", supplier: "Supplier dashboard", buyer: "Buyer dashboard", financier: "Financier dashboard" }[role];
+                const href = `/${role}`;
+                return (
                 <Link
-                  href={dashboard.href}
+                  key={role}
+                  href={href}
                   role="menuitem"
                   onClick={() => setOpen(false)}
                   className="block rounded-lg px-3 py-2 text-sm text-gtext transition-colors hover:bg-galt no-underline"
                 >
-                  {dashboard.label}
+                  {dashboard}
                 </Link>
-              )}
+                );
+              })}
               <Link
                 href="/metrics"
                 role="menuitem"

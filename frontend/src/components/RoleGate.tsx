@@ -11,6 +11,7 @@ import { ConnectWallet } from "@/components/ConnectWallet";
 import { Btn } from "@/components/ui/Btn";
 import { PageHead } from "@/components/ui/PageHead";
 import { DASHBOARDS, useSession, type Role } from "@/lib/session";
+import { canOpen, dashboardsFor } from "@/lib/roles";
 import { useHydrated } from "@/lib/useHydrated";
 
 export const PAGE_SHELL = "mx-auto w-full max-w-[1280px] px-6 py-10";
@@ -84,20 +85,22 @@ export function RoleGate({
     );
   }
 
-  if (session.role !== role && session.role !== "admin") {
-    const own = session.role ? DASHBOARDS[session.role] : undefined;
+  if (!canOpen(session.roles, role)) {
+    const ownRole = dashboardsFor(session.roles)[0];
+    const own = ownRole ? DASHBOARDS[ownRole] : undefined;
+    const heldRoles = session.roles.filter((r) => r !== "none").join(", ");
     return (
       <Gate
         kicker="Access"
         title={
-          session.role === "none"
+          session.roles.includes("none")
             ? `This wallet is not onboarded as a ${role}`
-            : `Signed in as ${session.role}, not ${role}`
+            : `Signed in with ${heldRoles}, not ${role}`
         }
         desc={
-          session.role === "none"
+          session.roles.includes("none")
             ? "An admin must onboard this wallet before it can use the registry. Meanwhile the faucet on the home page still works."
-            : `Use the ${session.role} dashboard, or sign in with a wallet onboarded as a ${role}. An admin keeps sight of every page.`
+            : `Use a dashboard for your roles, or sign in with a wallet onboarded as a ${role}. An admin keeps sight of every page.`
         }
       >
         {own ? (

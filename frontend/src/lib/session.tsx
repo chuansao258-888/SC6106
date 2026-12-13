@@ -11,6 +11,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -21,22 +22,23 @@ import { useAccount, useConnect, useSignMessage } from "wagmi";
 import { apiRequest, registerTokenProvider } from "@/lib/api";
 import { targetChain } from "@/lib/contracts";
 import { messageFor, type MessagePair } from "@/lib/errors";
+import { parseRoles, parseVerifyRoles, type Role } from "@/lib/roles";
 import { useHydrated } from "@/lib/useHydrated";
 
-export type Role = "admin" | "supplier" | "buyer" | "financier" | "none";
+export type { Role } from "@/lib/roles";
 export type SessionStatus = "checking" | "signedOut" | "signingIn" | "signedIn";
 
 interface StoredSession {
   token: string;
   address: Address;
-  role: Role;
+  roles: Role[];
   /** epoch ms; JWT TTL is 60 min (Tech Spec §4) */
   exp: number;
 }
 
 interface SessionContextValue {
   address: Address | null;
-  role: Role | null;
+  roles: Role[];
   token: string | null;
   status: SessionStatus;
   error: MessagePair | null;
@@ -48,8 +50,6 @@ interface SessionContextValue {
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null);
-
-const ROLES: readonly Role[] = ["admin", "supplier", "buyer", "financier", "none"];
 
 /** F2 creates these routes; the header and hero link ahead of them. */
 export const DASHBOARDS: Partial<Record<Role, { href: string; label: string }>> = {
@@ -78,12 +78,13 @@ function loadStored(address: Address): StoredSession | null {
   try {
     const raw = localStorage.getItem(storageKey(address));
     if (!raw) return null;
-    const s = JSON.parse(raw) as StoredSession;
-    if (typeof s.token !== "string" || !ROLES.includes(s.role) || s.exp <= Date.now()) {
+    const s = JSON.parse(raw) as Partial<StoredSession>;
+    const roles = parseRoles(s.roles);
+    if (typeof s.token !== "string" || !roles || typeof s.exp !== "number" || s.exp <= Date.now()) {
       localStorage.removeItem(storageKey(address));
       return null;
     }
-    return s;
+    return { ...s, roles } as StoredSession;
   } catch {
     return null;
   }
@@ -136,10 +137,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [owned]);
 
   const sessionRef = useRef<StoredSession | null>(null);
-  useEffect(() => {
+  // Layout effect: it runs before any child's passive effect, so a page whose
+  // query fires on mount already sees the token after a reload.
+  useLayoutEffect(() => {
     sessionRef.current = session;
   }, [session]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     registerTokenProvider(() => sessionRef.current?.token ?? null);
     return () => registerTokenProvider(null);
   }, []);
@@ -165,17 +168,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         expirationTime: new Date(Date.now() + 5 * 60 * 1000),
       });
       const signature = await signMessageAsync({ message, account: address });
-      const verified = await apiRequest<{ token: string; address: Address; role: string }>(
+      const verified = await apiRequest<{ token: string; address: Address; roles: unknown }>(
         "/auth/verify",
         { method: "POST", body: { message, signature }, auth: false },
       );
-      const role = (ROLES as readonly string[]).includes(verified.role)
-        ? (verified.role as Role)
-        : "none";
+      const roles = parseVerifyRoles(verified);
+      if (!roles) throw new Error("Sign-in response did not include valid roles");
       const stored: StoredSession = {
         token: verified.token,
         address: verified.address ?? address,
-        role,
+        roles,
         exp: tokenExpiry(verified.token),
       };
       localStorage.setItem(storageKey(address), JSON.stringify(stored));
@@ -244,7 +246,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const value = useMemo<SessionContextValue>(
     () => ({
       address: session?.address ?? null,
-      role: session?.role ?? null,
+      roles: session?.roles ?? [],
       token: session?.token ?? null,
       status,
       error,

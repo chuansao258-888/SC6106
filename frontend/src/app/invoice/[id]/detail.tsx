@@ -111,7 +111,7 @@ export function InvoiceDetail({ id }: { id: string }) {
   const me = session.address?.toLowerCase();
   const isParty =
     invoice !== null &&
-    (session.role === "admin" ||
+    (session.roles.includes("admin") ||
       (!!me &&
         (me === invoice.supplier.toLowerCase() ||
           me === invoice.buyer.toLowerCase() ||

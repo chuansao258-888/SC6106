@@ -92,6 +92,14 @@ export const revertMessages: Record<string, MessagePair & { dynamic?: boolean }>
     title: "Already onboarded",
     detail: "This wallet already has a participant record. Update it from the admin dashboard instead of onboarding again.",
   },
+  RoleAlreadyHeld: {
+    title: "Role already assigned",
+    detail: "This wallet already has this role. Choose another role or use a different wallet.",
+  },
+  UenMismatch: {
+    title: "UEN does not match",
+    detail: "This wallet is already registered with a different UEN. Use the same UEN for every role on this wallet.",
+  },
   InvalidRole: {
     title: "Unknown role",
     detail: "Pick Supplier, Buyer or Financier when onboarding a participant.",
@@ -113,6 +121,10 @@ export const revertMessages: Record<string, MessagePair & { dynamic?: boolean }>
     dynamic: true,
     title: "Invoice already in the registry",
     detail: "An active invoice with the same supplier UEN, buyer UEN and invoice number already exists. The duplicate attempt is recorded.",
+  },
+  SameParty: {
+    title: "Company already on this invoice",
+    detail: "The same company cannot be on two sides of one invoice. Check the supplier, buyer and financier details.",
   },
   ERC721IncorrectOwner: {
     title: "Token already moved",
@@ -217,6 +229,10 @@ export const revertMessages: Record<string, MessagePair & { dynamic?: boolean }>
 
 /** API error codes from Tech Spec §4 (the ones the UI must explain). */
 export const apiMessages: Record<string, MessagePair> = {
+  UEN_MISMATCH: {
+    title: "UEN does not match",
+    detail: "This wallet is already registered with a different UEN. Use the same UEN for every role on this wallet.",
+  },
   DUPLICATE_INVOICE: {
     title: "Invoice already registered",
     detail: "An active invoice with this UEN and invoice number already exists. Reuse is refused by design; if this is a genuinely new invoice, change the number and retry.",
@@ -290,6 +306,10 @@ export function messageFor(error: unknown): MessagePair {
   }
 
   const msg = extractMessage(error);
+  // Some nodes return the revert only as text ("reverted with custom error 'SameParty()'"),
+  // with no data viem can decode; the name is still enough for the static message.
+  const named = /custom error '(\w+)\(/.exec(msg);
+  if (named && revertMessages[named[1]]) return revertMessages[named[1]];
   if (/user rejected|rejected the request|cancelled|declined|4001/i.test(msg)) return CANCELLED;
   if (/chain mismatch|different from the active chain|unrecognized chain|wrong network/i.test(msg)) return WRONG_NETWORK;
   if (!msg) return { title: "Unexpected error", detail: "Retry, and check the browser console if it persists." };

@@ -7,6 +7,7 @@ import { ConnectWallet } from "@/components/ConnectWallet";
 import { Btn } from "@/components/ui/Btn";
 import { shortAddr } from "@/lib/format";
 import { DASHBOARDS, useSession } from "@/lib/session";
+import { dashboardsFor } from "@/lib/roles";
 import { useHydrated } from "@/lib/useHydrated";
 
 export function HeroConnect() {
@@ -24,13 +25,13 @@ export function HeroConnect() {
     );
   }
 
-  const dashboard = session.role ? DASHBOARDS[session.role] : undefined;
+  const dashboards = dashboardsFor(session.roles).map((role) => DASHBOARDS[role]).filter((item) => item !== undefined);
 
   return (
     <>
       {session.status === "signedIn" ? (
-        dashboard ? (
-          <Btn onClick={() => router.push(dashboard.href)}>Open {dashboard.label}</Btn>
+        dashboards.length > 0 ? (
+          dashboards.map((dashboard) => <Btn key={dashboard.href} onClick={() => router.push(dashboard.href)}>Open {dashboard.label}</Btn>)
         ) : (
           <span className="text-sm">
             Signed in — no role yet. Use the faucet below; an admin onboarding unlocks a dashboard.

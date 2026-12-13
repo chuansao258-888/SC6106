@@ -54,11 +54,22 @@ test("TC-F02 messageFor maps API error codes", () => {
     "INVALID_SIGNATURE",
     "UNAUTHENTICATED",
     "FORBIDDEN",
+    "UEN_MISMATCH",
   ]) {
     assert.ok(apiMessages[code], `${code} missing from apiMessages`);
     const fake = Object.assign(new Error("conflict"), { name: "ApiError", code });
     assert.equal(messageFor(fake).title, apiMessages[code].title);
   }
+});
+
+test("MR-F05 new contract and API errors have user-facing messages", () => {
+  for (const name of ["SameParty", "UenMismatch", "RoleAlreadyHeld"]) {
+    assert.ok(revertMessages[name], `${name} missing from revertMessages`);
+    assert.ok(revertMessages[name].title.trim());
+    assert.ok(revertMessages[name].detail.trim());
+  }
+  assert.ok(apiMessages.UEN_MISMATCH);
+  assert.equal(messageFor(Object.assign(new Error("conflict"), { name: "ApiError", code: "UEN_MISMATCH" })).title, apiMessages.UEN_MISMATCH.title);
 });
 
 test("TC-F02 wallet rejection and chain mismatch get their own messages", () => {
@@ -76,4 +87,9 @@ test("TC-F02 unknown errors never return an empty message", () => {
     assert.ok(m.title.trim().length > 0, `empty title for ${JSON.stringify(e)}`);
     assert.ok(m.detail.trim().length > 0, `empty detail for ${JSON.stringify(e)}`);
   }
+});
+
+test("MR-F05 a revert reported only as text still maps to its message", () => {
+  const err = new Error("VM Exception while processing transaction: reverted with custom error 'SameParty()'");
+  assert.equal(messageFor(err).title, "Company already on this invoice");
 });

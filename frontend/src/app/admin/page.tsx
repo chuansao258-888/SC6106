@@ -134,7 +134,7 @@ function AdminWorkspace() {
         waitIndexed: () =>
           pollUntil(async () => {
             const list = await listParticipants();
-            const row = list.find((p) => p.address.toLowerCase() === addr.toLowerCase());
+            const row = list.find((p) => p.address.toLowerCase() === addr.toLowerCase() && p.role === draft.role);
             return row !== undefined && row.active;
           }),
       },
@@ -299,7 +299,7 @@ function AdminWorkspace() {
                 const chain = onChainActive(idx);
                 const active = chain ?? p.active;
                 return (
-                  <tr key={p.address.toLowerCase()} className="border-b border-gborder last:border-0 hover:bg-galt/60">
+                  <tr key={`${p.address.toLowerCase()}:${p.role}`} className="border-b border-gborder last:border-0 hover:bg-galt/60">
                     <td className="px-4 py-3">
                       <p className="font-medium">{p.name}</p>
                       <p className="font-mono text-[11px] text-gneutral" title={p.address}>
