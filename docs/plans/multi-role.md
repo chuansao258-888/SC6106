@@ -14,6 +14,7 @@ operator role.
 | 2026-12-13 | Admin (`KYC_ADMIN_ROLE`) stays exclusive: a session that holds it reports only `admin`, as today. | User: "除了admin" |
 | 2026-12-13 | Same-party guard: supplier, buyer and financier of one invoice must be three different UENs, checked on chain. | Gap found while answering the question: `register` and `fund` compare no UENs today |
 | 2026-12-13 | A wallet keeps one UEN for all its roles; one wallet per UEN per role stays. Suspension stays per wallet (all roles). | Orchestrator, smallest change that keeps FR-03 and SR-10 |
+| 2026-12-13 | M-05 target raised from < 600k to < 610k gas. The guard adds about 7.8k to `fund` (three UEN reads); the measured lifecycle is 601,902 against 593,217 before (production build, TC-S01 path). | User: "保留完整检查，目标改为 < 610k" |
 
 ## 2. Current state
 
@@ -37,7 +38,7 @@ Contracts (`contracts/contracts/`)
 | MR-C04 | `isActive(account, role)` is true when the wallet is active and holds `role`; `rolesOf(account)` returns the set; `setActive` applies to every role of the wallet. | "isActive per role", "suspend covers every role" |
 | MR-C05 | `register` reverts `SameParty()` when supplier and buyer UENs are equal. | `InvoiceRegistry.ts` "same company on both sides" |
 | MR-C06 | `fund` reverts `SameParty()` when the financier's UEN equals the supplier's or the buyer's. | `FinancingPool.ts` "financier is a party" |
-| MR-C07 | Every existing test keeps passing; the gas targets of NFR-01 hold (production profile). | `npx hardhat test`, gas table |
+| MR-C07 | Every existing test keeps passing; per-function NFR-01 caps hold and the lifecycle stays under the revised M-05 target of < 610k (production profile). | `npx hardhat test`, gas table, TC-S01 gas |
 
 Backend (`backend/app/`)
 
