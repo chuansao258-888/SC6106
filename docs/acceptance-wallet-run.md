@@ -67,6 +67,7 @@ its `from` is the demo wallet address, so the signature can only have come from 
 | 8 | List `#12` at 90 % / 2 % | demo wallet | `#12` → `Listed`; row reads "Awaiting a financier"; form preview stated "Advance S$54,000.00 now · fee S$1,200.00 at repayment · you keep S$4,800.00" | list tx `0x42a1ff7cf79a05e5a2ba890e5264c739c264320ba33a2aa2520bc4da0b9c4dd4`, gas **78,745** |
 | 9 | Financier funds `#12` | Hardhat #9 (Lion City) | approve `0x97c9d4a6b1daaeeb53b36cfdb079d2b0fff19306c059d360935b6037b8f83579`, fund `0x72f1b43bf70d42cdeee6b845c0a5d9b2c62896b4851cc71a6b918c4d1faced80`; `#12` → `Financed`; wallet tSGD 916,930.00 → **970,930.00** (+ 54,000 advance) | receipts + `balanceOf` |
 | 10 | Buyer repays `#12` | Hardhat #7 (Changi) | approve `0xeb793535c76e7a0b49b46f412365e5922aefcd718ca9469acdecec7f1805a42e`, repay `0x149f4769740734acc7d8379a3889e6fcfb16cba0209be12d27ecc4fb0d0ddb61`; `#12` → `Repaid`; wallet 970,930.00 → **975,730.00** (+ 4,800 remainder) | receipts + `balanceOf` |
+| 11 | Open the buyer workspace with the same session | — | refused: "Signed in with supplier, financier, not buyer — use a dashboard for your roles, add buyer from the Account page, or sign in with another wallet" | page read at `/buyer` |
 
 ### 4.1 Token 12 as read back from the contract
 
@@ -121,8 +122,7 @@ Shown, with a wallet the automated suite does not use:
   one confirmed transaction, and all three wallets reconcile to the cent (§4.2).
 - Duplicate protection is enforced before any transaction is built: the re-submission cost no
   gas and produced no transaction from the wallet.
-- On-chain role bits alone gate the dashboards: `rolesOf` = 10 opened supplier and financier,
-  and the buyer workspace stayed closed to that wallet.
+- On-chain role bits alone gate the dashboards: `rolesOf` = 10 opened supplier and financier, and the buyer workspace refused the same session (step 11).
 - A financier that shares a UEN with either party is refused by `FinancingPool.fund`
   (`SameParty`), so the operator's own listing had to be funded by a different participant;
   this was read from the contract and then exercised by using account #9, not by triggering a
@@ -157,4 +157,4 @@ Not shown here, unchanged by this run:
 
 | Date | Change |
 |---|---|
-| 2026-12-13 | First record: live acceptance pass with the operator's own MetaMask wallet on the local stack — funding `INV-2026-0103`, registering token `#12`, the refused duplicate, buyer confirmation, listing, financing by a separate participant, repayment, and the three-way balance reconciliation. |
+| 2026-12-13 | First record: live acceptance pass with the operator's own MetaMask wallet on the local stack — funding `INV-2026-0103`, registering token `#12`, the refused duplicate, buyer confirmation, listing, financing by a separate participant, repayment, the refused buyer workspace, and the three-way balance reconciliation. |
