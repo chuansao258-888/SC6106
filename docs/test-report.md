@@ -236,6 +236,11 @@ MetaMask is NOT RUN.
 | TC-E08 | Admin pause; register blocked, repay works | Tx hashes | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
 | TC-E09 | One wallet verifies its company and adds supplier, buyer and financier on `/account`; three open tabs; an invoice to itself is refused (`SameParty`) | Screenshots | local **PASS** (`fd5ef88`, local, 2026-12-13); deployed NOT RUN |
 
+A manual pass on the same local stack, using the operator's own MetaMask install instead of
+the injected EIP-1193 wallet, re-walked the paths of TC-E01 and TC-E03–TC-E06 by hand and
+added a refused duplicate and a refused buyer workspace. Its transactions, balances and gas
+are recorded in [acceptance-wallet-run.md](acceptance-wallet-run.md).
+
 ### 6.3 Frontend UI baseline
 
 Rules come from the [frontend UI contract](architecture/frontend-ui.md). Runs
@@ -370,6 +375,7 @@ Not signed off. To be completed after P4 against the exit criteria in §1.3, wit
 
 ## 11. Change Log
 
+- **2026-12-13**: Linked the manual real-MetaMask acceptance record (`acceptance-wallet-run.md`) from the end-to-end results, which stays `NOT RUN` for deployed environments. No result cell was altered.
 - **2026-12-12**: Added this Change Log as the final section per `DOC-G07`
   (Sign-off stays directly above). No result cell was altered.
 - **2026-12-12**: Added §6.3 Frontend UI baseline (`TC-UI01`–`TC-UI05`, all
