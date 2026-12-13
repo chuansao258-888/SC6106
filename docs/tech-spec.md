@@ -117,22 +117,25 @@ Roles: `DEFAULT_ADMIN_ROLE` (deployer; a multisig in production), `KYC_ADMIN_ROL
 
 ```solidity
 enum Role { None, Supplier, Buyer, Financier }
-struct Participant { uint8 roles; bool active; uint64 joinedAt; bytes32 uenHash; } // roles: bit 1 << Role
+struct Participant { uint8 roles; bool active; bool verified; uint64 joinedAt; bytes32 uenHash; } // roles: bit 1 << Role; uenHash 0 = individual
 mapping(address => Participant) private _participants;
 mapping(bytes32 uenHash => mapping(Role => bool)) private _uenRoleTaken; // one wallet per UEN per role
 ```
 
 | Function | Caller | Checks | Effect | Event / errors |
 |---|---|---|---|---|
-| `onboard(address account, Role role, bytes32 uenHash)` | `KYC_ADMIN_ROLE` | account ≠ 0; role ≠ None; an existing wallet keeps its UEN and does not hold the role yet; UEN/role pair not taken | new wallet: store UEN, active = true; add the role bit | `ParticipantOnboarded(account, role, uenHash)` · `ZeroAddress`, `UenMismatch`, `RoleAlreadyHeld`, `UenRoleTaken`, `InvalidRole` |
-| `setActive(address account, bool active)` | `KYC_ADMIN_ROLE` | onboarded | flag for every role of the wallet | `ParticipantStatusChanged(account, active)` · `NotOnboarded` |
+| `verify(address account, bytes32 uenHash)` | `VERIFIER_ROLE` (the backend verifier) | account ≠ 0; a wallet bound to a UEN keeps it | verified, active; binds the UEN (0 = individual; an individual may later bind a company) | `ParticipantVerified(account, uenHash)` · `ZeroAddress`, `UenMismatch` |
+| `addRole(Role role)` | the wallet itself | verified and active; supplier/buyer need a UEN; role not held; UEN/role pair free | add the role bit | `ParticipantOnboarded(account, role, uenHash)` · `InvalidRole`, `NotVerified`, `NotActive`, `CompanyRequired`, `RoleAlreadyHeld`, `UenRoleTaken` |
+| `setActive(address account, bool active)` | `KYC_ADMIN_ROLE` | verified | flag for every role of the wallet | `ParticipantStatusChanged(account, active)` · `NotOnboarded` |
 | `isActive(address, Role) view` | any | — | active and holds the role | — |
 | `rolesOf(address) view` | any | — | role bitmask | — |
 | `sharesUen(address account, address a, address b) view` | any | — | true when `account` has the UEN of `a` or `b` | — |
 | `uenHashOf(address) view` | any | — | — | — |
 
-One wallet may hold supplier, buyer and financier at once, always under one UEN; a company may also keep one
-wallet per role. Either way the invoice contracts refuse the same UEN on two sides of an invoice (`SameParty`),
+Participants verify once and choose their roles themselves; admins cannot assign roles, only suspend. The
+local and demo verifier checks the UEN format only; a production deployment replaces it with a KYB provider or
+Myinfo Business. One wallet may hold supplier, buyer and financier at once, always under one UEN; a company may
+also keep one wallet per role. An individual financier has no UEN, so the same-party check cannot match it. Either way the invoice contracts refuse the same UEN on two sides of an invoice (`SameParty`),
 so a company cannot confirm or fund its own receivable.
 
 ### 2.3 InvoiceRegistry
@@ -362,8 +365,8 @@ Base URL `/api/v1`. JSON throughout; errors use one shape:
 |---|---|---|---|---|---|
 | API-01 | `POST /auth/nonce` | — | `{address}` | `{nonce, expiresAt}` | 422 |
 | API-02 | `POST /auth/verify` | — | `{message, signature}` | `{token, address, roles, role}`; `roles` ordered supplier, buyer, financier, or `["admin"]` / `["none"]`; `role` = `roles[0]` | 401 `INVALID_SIGNATURE`, `NONCE_EXPIRED`, `WRONG_CHAIN` |
-| API-03 | `GET /me` | JWT | — | `{address, roles, profiles[]}` (one profile per role) | 401 |
-| API-04 | `POST /participants` | JWT admin | `{address, role, uen, name}` | profile + `uenHash` to use in `onboard`; an existing address may add a role with the same UEN | 403, 409 `PARTICIPANT_EXISTS`, `UEN_MISMATCH` |
+| API-03 | `GET /me` | JWT | — | `{address, roles, verified, profile, profiles[]}` | 401 |
+| API-04 | — | — | — | removed 2026-12-13: participants verify themselves (API-13) | — |
 | API-05 | `GET /participants` | JWT admin | — | list | 403 |
 | API-06 | `POST /invoices/prepare` | JWT supplier | multipart: `pdf` (optional), `invoiceNo`, `buyer`, `amountCents`, `issueDate`, `dueDate` | `{draftId, invoiceNoHash, invoiceKey, docHash}`; `docHash` is 32 zero bytes without a PDF | 409 `DUPLICATE_INVOICE`, 422 `INVALID_PDF`, `INVALID_FIELDS` |
 | API-07 | `GET /invoices?role=&status=&page=` | JWT | — | paged list; `role` must be one of the caller's roles and is required when it holds several | 403, 422 |
@@ -372,6 +375,8 @@ Base URL `/api/v1`. JSON throughout; errors use one shape:
 | API-10 | `GET /invoices/{tokenId}/events` | public | — | timeline | 404 |
 | API-11 | `GET /listings?status=open` | JWT financier | — | marketplace with risk grade | — |
 | API-12 | `GET /metrics` | public | — | M-01, M-03, M-05, M-07, volume, default rate, indexer lag | — |
+| API-13 | `POST /verification` | JWT (any role) | `{kind: company \| individual, name, uen?}` | profile + `txHash` of `verify` (signed by the verifier key, returned when mined) | 409 `UEN_MISMATCH`, 422 `INVALID_FIELDS`, 503 `VERIFIER_UNAVAILABLE`, 502 `VERIFY_FAILED`, 504 `CHAIN_TIMEOUT` |
+| API-14 | `POST /auth/refresh` | JWT | — | same as API-02, roles resolved now | 401 |
 | API-13 | `GET /health` | public | — | `{status, db, rpc, lastBlock}` | 503 only when the database is down; an RPC failure reports `rpc: "down"` with 200 so a flaky RPC does not restart the service |
 
 SIWE: the message must carry the frontend domain, chain 11155111 and the server nonce. A nonce is single-use
@@ -506,6 +511,7 @@ sequenceDiagram
 | `START_BLOCK` | API (indexer) | deployment block | no |
 | `FRONTEND_ORIGIN` | API (CORS, SIWE domain) | `https://invoicechain-web.onrender.com` | no |
 | `JWT_SECRET` | API | generated by Render | yes |
+| `VERIFIER_PRIVATE_KEY` | API (signs `verify`) | key of the wallet granted `VERIFIER_ROLE` at deploy (ignition `verifier`) | yes, never committed |
 | `NEXT_PUBLIC_API_URL` | web | `https://invoicechain-api.onrender.com` (the client appends `/api/v1`) | no |
 | `NEXT_PUBLIC_CHAIN_ID` | web | `11155111` (`31337` locally) | no |
 | `NEXT_PUBLIC_CONTRACT_ADDRESSES` | web | same JSON map as `CONTRACT_ADDRESSES` | no |
@@ -572,3 +578,6 @@ recorded in NFR-04 and in the Test Report environment section.
   rule of §2.2 (user decision, [plan](plans/multi-role.md)).
 - **2026-12-13**: API-06 takes the PDF as optional (zero `docHash` without one); API-09 answers 404 `NO_DOCUMENT`
   for such invoices. The contract never checked `docHash`, so it is unchanged.
+- **2026-12-13**: §2.2 self-serve roles: `verify` (verifier) and `addRole` (the wallet) replace `onboard`;
+  supplier/buyer need a company identity. §4 API-04 removed, API-03 extended, API-13 and API-14 added; §7.2
+  `VERIFIER_PRIVATE_KEY` ([plan](plans/self-serve-roles.md)).

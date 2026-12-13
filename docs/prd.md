@@ -183,7 +183,7 @@ Priority: **P0** = MVP, must pass acceptance · **P1** = planned enhancement · 
 | ID | Pri | Requirement | Preconditions | Steps | Expected result | Errors / edge cases |
 |---|---|---|---|---|---|---|
 | FR-01 | P0 | Wallet sign-in | MetaMask installed | Connect → sign SIWE message | Session (JWT) bound to the address; role loaded | No wallet → install prompt; wrong chain → switch prompt; expired nonce → re-sign |
-| FR-02 | P0 | Onboard participant | Caller is admin | Enter address, role, UEN → sign tx | Participant active on-chain with that role; one wallet may hold supplier, buyer and financier, all under one UEN; profile stored off-chain | Role already held → revert; a different UEN for the same wallet → revert (409 before the tx); invalid UEN format → 422 |
+| FR-02 | P0 | Verify identity and choose roles | Signed-in wallet | Verify as a company (name, UEN) or an individual (name) → the automatic check records it on chain; then add roles, signing each tx | Supplier and buyer need a company; financier takes a company or an individual; one wallet may hold several roles under one UEN; no admin approval | Invalid UEN → 422; a different UEN for a bound wallet → 409; supplier/buyer without a company → `CompanyRequired`; role already held → revert |
 | FR-03 | P0 | Suspend / reactivate participant | Admin | Toggle → sign tx | Suspended address cannot act in any of its roles | — |
 | FR-04 | P0 | Prepare invoice | Active supplier; buyer active | Invoice no., amount, currency, issue and due dates, buyer; optionally the PDF | Backend stores the PDF when given and returns `invoiceNoHash`, `docHash` (all zeros without a PDF), `invoiceKey`; frontend recomputes and matches | Uploaded file not a PDF / > 5 MB → 422; key already active → 409 `DUPLICATE_INVOICE` and the attempt is logged |
 | FR-05 | P0 | Register invoice on-chain | FR-04 done | Sign `register` | Invoice NFT minted to supplier; status `Registered` | Duplicate key → `DuplicateInvoice`; due date not in future → `InvalidTerms`; inactive buyer → `NotActive`; supplier and buyer share a UEN → `SameParty` |
@@ -332,3 +332,5 @@ Deadline: **to be confirmed**. The phases will be dated once it is known.
   check.
 - **2026-12-13 (user)**: The invoice PDF is optional (FR-04, SR-09); without one the `docHash` is zero and the invoice
   page says no document is attached.
+- **2026-12-13 (user)**: Participants verify their identity once (automatic check) and choose their own roles
+  (FR-02); supplier and buyer need a company identity. Admins no longer assign roles; they suspend and pause (FR-03).

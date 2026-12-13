@@ -72,6 +72,10 @@ env lines for this deployment — `CONTRACT_ADDRESSES`, `START_BLOCK`, `NEXT_PUB
 `NEXT_PUBLIC_CHAIN_ID` — read from `ignition/deployments/chain-<id>/`. Paste them into `backend/.env` and
 `frontend/.env.local`. The deployments folder is gitignored — local artifacts never get committed.
 
+Participants verify themselves on `/account`; the API signs that on-chain check with `VERIFIER_PRIVATE_KEY`.
+Locally the deployer holds the verifier role, so put account #0's key from the `npx hardhat node` output into
+`backend/.env` with an editor (it is a public Hardhat test key; never use a real key here).
+
 ```bash
 cd backend && cp .env.example .env && uv sync
 uv run alembic upgrade head
@@ -114,7 +118,8 @@ npx hardhat ignition deploy ignition/modules/InvoiceChain.ts --network sepolia \
 ```
 
 `gracePeriod: 600` (seconds) lets a default be declared live in a demo; drop the `--parameters` flag
-to keep the 7-day default. Add `--verify` to publish sources to Etherscan. After the deploy succeeds,
+to keep the 7-day default. Add `"verifier":"0x…"` to the parameters to give the verifier role to a separate
+wallet (the deployer always gets it); that wallet's key becomes the API's `VERIFIER_PRIVATE_KEY` on Render. Add `--verify` to publish sources to Etherscan. After the deploy succeeds,
 write the four addresses and the deployment block to `contracts/deployments/sepolia.json` and commit
 it. Do this only after a real deploy.
 
