@@ -72,6 +72,19 @@ test("MR-F05 new contract and API errors have user-facing messages", () => {
   assert.equal(messageFor(Object.assign(new Error("conflict"), { name: "ApiError", code: "UEN_MISMATCH" })).title, apiMessages.UEN_MISMATCH.title);
 });
 
+test("SS-F01 the identity and role errors have plain-English messages", () => {
+  for (const name of ["NotVerified", "CompanyRequired", "NotActive"]) {
+    assert.ok(revertMessages[name], `${name} missing from revertMessages`);
+    assert.ok(revertMessages[name].title.trim(), `${name} has an empty title`);
+    assert.ok(revertMessages[name].detail.trim(), `${name} has an empty detail`);
+  }
+  for (const code of ["UEN_MISMATCH", "VERIFIER_UNAVAILABLE", "INVALID_FIELDS"]) {
+    assert.ok(apiMessages[code], `${code} missing from apiMessages`);
+    const fake = Object.assign(new Error("failure"), { name: "ApiError", code });
+    assert.equal(messageFor(fake).title, apiMessages[code].title);
+  }
+});
+
 test("TC-F02 wallet rejection and chain mismatch get their own messages", () => {
   const rejected = Object.assign(new Error("The user rejected the request."), {
     name: "UserRejectedRequestError",

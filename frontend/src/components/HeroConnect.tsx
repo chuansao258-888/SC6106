@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAccount } from "wagmi";
 
@@ -34,7 +35,11 @@ export function HeroConnect() {
           dashboards.map((dashboard) => <Btn key={dashboard.href} onClick={() => router.push(dashboard.href)}>Open {dashboard.label}</Btn>)
         ) : (
           <span className="text-sm">
-            Signed in — no role yet. Use the faucet below; an admin onboarding unlocks a dashboard.
+            Signed in — no role yet.{" "}
+            <Link href="/account" className="text-gp hover:underline">
+              Choose your roles
+            </Link>{" "}
+            on your account page; the faucet below works either way.
           </span>
         )
       ) : (

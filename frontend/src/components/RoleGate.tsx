@@ -89,18 +89,19 @@ export function RoleGate({
     const ownRole = dashboardsFor(session.roles)[0];
     const own = ownRole ? DASHBOARDS[ownRole] : undefined;
     const heldRoles = session.roles.filter((r) => r !== "none").join(", ");
+    const noRoleYet = session.roles.includes("none");
     return (
       <Gate
         kicker="Access"
         title={
-          session.roles.includes("none")
-            ? `This wallet is not onboarded as a ${role}`
+          noRoleYet
+            ? `This wallet has no ${role} role yet`
             : `Signed in with ${heldRoles}, not ${role}`
         }
         desc={
-          session.roles.includes("none")
-            ? "An admin must onboard this wallet before it can use the registry. Meanwhile the faucet on the home page still works."
-            : `Use a dashboard for your roles, or sign in with a wallet onboarded as a ${role}. An admin keeps sight of every page.`
+          noRoleYet
+            ? "Verify an identity on the Account page, then add the roles you want yourself. Meanwhile the faucet on the home page still works."
+            : `Use a dashboard for your roles, add ${role} from the Account page, or sign in with another wallet. An admin keeps sight of every page.`
         }
       >
         {own ? (
@@ -109,6 +110,13 @@ export function RoleGate({
             className="inline-flex h-[38px] items-center rounded-md bg-gp px-4 text-sm font-medium text-white no-underline transition-all hover:bg-gp-hover"
           >
             {own.label}
+          </Link>
+        ) : noRoleYet ? (
+          <Link
+            href="/account"
+            className="inline-flex h-[38px] items-center rounded-md bg-gp px-4 text-sm font-medium text-white no-underline transition-all hover:bg-gp-hover"
+          >
+            Choose your roles
           </Link>
         ) : (
           <Link

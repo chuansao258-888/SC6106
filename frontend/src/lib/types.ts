@@ -96,7 +96,37 @@ export interface PrepareResult {
   docHash: Hex;
 }
 
-// API-04/05 participant profiles.
+export type IdentityKind = "company" | "individual";
+
+// POST /verification response: the identity plus the verifier's mined tx hash.
+export interface VerificationResult {
+  address: Address;
+  kind: IdentityKind;
+  name: string;
+  uen: string;
+  uenHash: Hex;
+  txHash: Hex;
+}
+
+// One stored identity profile (individual or company).
+export interface IdentityProfile {
+  kind: IdentityKind;
+  name: string;
+  uen: string;
+  uenHash: Hex;
+}
+
+// GET /me: identity state for the signed-in wallet. roles is validated
+// through parseVerifyRoles before use.
+export interface MeProfile {
+  address: Address;
+  roles: unknown;
+  verified: boolean;
+  profile: IdentityProfile | null;
+  profiles: IdentityProfile[];
+}
+
+// API-05 participant rows.
 export interface Participant {
   address: Address;
   role: ParticipantRole;

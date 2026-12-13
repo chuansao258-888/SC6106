@@ -2,17 +2,22 @@
 // here so a shape change touches one file. Auth follows the API table:
 // events and metrics are public, everything else sends the JWT.
 
+import type { Address } from "viem";
+
 import { apiGet, apiRequest } from "./api";
 import { pollState } from "./terms";
 import type {
   ChainEvent,
+  IdentityKind,
   Invoice,
   InvoiceDetail,
   InvoicePage,
   MarketListing,
+  MeProfile,
   Metrics,
   Participant,
   PrepareResult,
+  VerificationResult,
 } from "./types";
 
 export function listInvoices(params: { role?: string; status?: string } = {}): Promise<InvoicePage> {
@@ -42,14 +47,25 @@ export function prepareInvoice(form: FormData): Promise<PrepareResult> {
   return apiRequest<PrepareResult>("/invoices/prepare", { method: "POST", form });
 }
 
-/** API-04 — admin only; returns the profile plus the uenHash for the onboard tx. */
-export function createParticipant(body: {
-  address: string;
-  role: "supplier" | "buyer" | "financier";
-  uen: string;
+/** POST /verification — the backend runs the on-chain check and returns once it is mined. */
+export function verifyIdentity(body: {
+  kind: IdentityKind;
   name: string;
-}): Promise<Participant> {
-  return apiRequest<Participant>("/participants", { method: "POST", body });
+  uen?: string;
+}): Promise<VerificationResult> {
+  return apiRequest<VerificationResult>("/verification", { method: "POST", body });
+}
+
+/** GET /me — verified flag, identity profiles and current roles for this wallet. */
+export function getMe(): Promise<MeProfile> {
+  return apiGet<MeProfile>("/me");
+}
+
+/** POST /auth/refresh — reissue the JWT with the current roles; no new signature. */
+export function refreshSession(): Promise<{ token: string; address: Address; roles: unknown }> {
+  return apiRequest<{ token: string; address: Address; roles: unknown }>("/auth/refresh", {
+    method: "POST",
+  });
 }
 
 /** API-05 — admin only. */

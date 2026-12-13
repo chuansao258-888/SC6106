@@ -20,6 +20,7 @@ import {
 import { useAccount, useConnect, useSignMessage } from "wagmi";
 
 import { apiRequest, registerTokenProvider } from "@/lib/api";
+import { refreshSession } from "@/lib/endpoints";
 import { targetChain } from "@/lib/contracts";
 import { messageFor, type MessagePair } from "@/lib/errors";
 import { parseRoles, parseVerifyRoles, type Role } from "@/lib/roles";
@@ -46,6 +47,8 @@ interface SessionContextValue {
   /** Connects MetaMask if needed, then asks for the sign-in signature. */
   connectAndSignIn: () => Promise<void>;
   connecting: boolean;
+  /** Reissues the JWT so a newly added role shows up without signing again; false on failure. */
+  refresh: () => Promise<boolean>;
   signOut: () => void;
 }
 
@@ -226,6 +229,29 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     signedInAs.current = session ? session.address.toLowerCase() : null;
   }, [session]);
 
+  // POST /auth/refresh swaps the stored JWT for one carrying the wallet's
+  // current roles; the address and expiry come from the fresh token.
+  const refresh = useCallback(async (): Promise<boolean> => {
+    const current = sessionRef.current;
+    if (!current) return false;
+    try {
+      const res = await refreshSession();
+      const roles = parseVerifyRoles(res);
+      if (!res.token || !roles) return false;
+      const stored: StoredSession = {
+        token: res.token,
+        address: res.address ?? current.address,
+        roles,
+        exp: tokenExpiry(res.token),
+      };
+      localStorage.setItem(storageKey(stored.address), JSON.stringify(stored));
+      setOwned(stored);
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
   const signOut = useCallback(() => {
     if (address) localStorage.removeItem(storageKey(address));
     setOwned(null);
@@ -253,9 +279,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       signIn,
       connectAndSignIn,
       connecting,
+      refresh,
       signOut,
     }),
-    [session, status, error, signIn, connectAndSignIn, connecting, signOut],
+    [session, status, error, signIn, connectAndSignIn, connecting, refresh, signOut],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

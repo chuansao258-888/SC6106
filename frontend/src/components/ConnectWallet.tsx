@@ -82,6 +82,16 @@ export function ConnectWallet() {
 
           {session.status === "signedIn" ? (
             <nav className="mt-1">
+              {dashboards.length === 0 && (
+                <Link
+                  href="/account"
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  className="block rounded-lg px-3 py-2 text-sm font-medium text-gtext transition-colors hover:bg-galt no-underline"
+                >
+                  Choose your roles
+                </Link>
+              )}
               {dashboards.map((role) => {
                 const dashboard = { admin: "Admin dashboard", supplier: "Supplier dashboard", buyer: "Buyer dashboard", financier: "Financier dashboard" }[role];
                 const href = `/${role}`;

@@ -144,7 +144,7 @@ function SupplierWorkspace() {
     setRegistered(null);
 
     if (form.pdf && form.pdf.size > PDF_MAX_BYTES) return fail({ title: "PDF is larger than 5 MB", detail: "Upload a PDF smaller than 5 MB." });
-    if (!isAddress(form.buyer.trim())) return fail({ title: "Buyer is not a wallet address", detail: "Paste the buyer's onboarded 0x address (it comes from the admin register)." });
+    if (!isAddress(form.buyer.trim())) return fail({ title: "Buyer is not a wallet address", detail: "Paste the buyer's 0x wallet address (an active Buyer from the register)." });
     const cents = centsFromSgd(form.amount);
     if (cents === null || cents <= 0) return fail({ title: "Amount is not an SGD value", detail: "Enter the face value in dollars with up to 2 cents decimals, e.g. 184500.00." });
     const dateError = termsDateError(form.issueDate, form.dueDate, Date.now());
@@ -270,7 +270,7 @@ function SupplierWorkspace() {
             <Field label="Invoice number" htmlFor="n-no">
               <input id="n-no" required className={inputCls} placeholder="HS-2026-125" value={form.invoiceNo} onChange={(e) => setForm({ ...form, invoiceNo: e.target.value })} />
             </Field>
-            <Field label="Buyer wallet" htmlFor="n-buyer" hint="Onboarded as Buyer">
+            <Field label="Buyer wallet" htmlFor="n-buyer" hint="A wallet with the Buyer role">
               <input id="n-buyer" required className={`${inputCls} font-mono`} placeholder="0x…" value={form.buyer} onChange={(e) => setForm({ ...form, buyer: e.target.value })} />
             </Field>
             <Field label="Amount (SGD)" htmlFor="n-amt">

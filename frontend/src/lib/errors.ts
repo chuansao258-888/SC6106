@@ -88,29 +88,33 @@ export const revertMessages: Record<string, MessagePair & { dynamic?: boolean }>
     title: "Wallet not authorised",
     detail: "This wallet does not hold the role the operation requires. Ask an admin to grant the role from the admin dashboard.",
   },
-  AlreadyOnboarded: {
-    title: "Already onboarded",
-    detail: "This wallet already has a participant record. Update it from the admin dashboard instead of onboarding again.",
-  },
   RoleAlreadyHeld: {
     title: "Role already assigned",
     detail: "This wallet already has this role. Choose another role or use a different wallet.",
   },
   UenMismatch: {
     title: "UEN does not match",
-    detail: "This wallet is already registered with a different UEN. Use the same UEN for every role on this wallet.",
+    detail: "This wallet is already tied to a different UEN. One wallet keeps one company identity; use another wallet for another company.",
   },
   InvalidRole: {
     title: "Unknown role",
-    detail: "Pick Supplier, Buyer or Financier when onboarding a participant.",
+    detail: "Pick Supplier, Buyer or Financier when adding a role.",
   },
   NotOnboarded: {
-    title: "Wallet not onboarded",
-    detail: "This address has no participant record yet. Ask an admin to onboard it first.",
+    title: "Wallet not in the register",
+    detail: "This address has no verified identity yet, so there is nothing to suspend or reactivate. The wallet verifies itself on the Account page first.",
+  },
+  NotVerified: {
+    title: "Identity not verified",
+    detail: "This wallet has no verified identity yet. Open the Account page to verify as a company or an individual, then add roles.",
+  },
+  CompanyRequired: {
+    title: "Company identity needed",
+    detail: "Supplier and buyer require a verified company UEN. Verify a company on the Account page first; an individual can still be a financier.",
   },
   UenRoleTaken: {
     title: "UEN + role already registered",
-    detail: "Another account already holds this UEN for this role. Use a different UEN or role, or onboard under the account that owns it.",
+    detail: "Another wallet already holds this UEN for this role. Use a different UEN or role, or add it from the wallet that owns this one.",
   },
   ZeroAddress: {
     title: "Missing address",
@@ -235,7 +239,11 @@ export const apiMessages: Record<string, MessagePair> = {
   },
   UEN_MISMATCH: {
     title: "UEN does not match",
-    detail: "This wallet is already registered with a different UEN. Use the same UEN for every role on this wallet.",
+    detail: "This wallet is already tied to a different UEN. One wallet keeps one company identity; use another wallet for another company.",
+  },
+  VERIFIER_UNAVAILABLE: {
+    title: "Verification service offline",
+    detail: "The automatic identity check is not reachable right now. Nothing was saved; try again in a moment.",
   },
   DUPLICATE_INVOICE: {
     title: "Invoice already registered",
@@ -247,7 +255,7 @@ export const apiMessages: Record<string, MessagePair> = {
   },
   INVALID_FIELDS: {
     title: "Some fields are invalid",
-    detail: "Fix the highlighted fields. The buyer must be an onboarded, active Buyer wallet.",
+    detail: "Fix the highlighted fields. The buyer on an invoice must be an active Buyer wallet, and a company name needs a valid UEN.",
   },
   NONCE_EXPIRED: {
     title: "Sign-in request expired",

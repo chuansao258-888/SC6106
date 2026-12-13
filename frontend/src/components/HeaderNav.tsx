@@ -11,12 +11,14 @@ import { useHydrated } from "@/lib/useHydrated";
 const TAB_CLS = "inline-flex h-9 items-center rounded-full px-3 text-sm transition-colors no-underline";
 
 // Every visitor sees the same tabs; a role opens its own workspace, an admin
-// opens all of them. The rest stay visible but inactive, with the reason on hover.
-const TABS: { href: string; label: string; role: DashboardRole | null; who: string }[] = [
+// opens all of them. The rest stay visible but inactive, with the reason on
+// hover. Account opens for any signed-in wallet; Metrics stays public.
+const TABS: { href: string; label: string; role: DashboardRole | null; who: string; account?: boolean }[] = [
   { href: "/supplier", label: "Supplier", role: "supplier", who: "supplier" },
   { href: "/buyer", label: "Buyer", role: "buyer", who: "buyer" },
   { href: "/financier", label: "Financier", role: "financier", who: "financier" },
   { href: "/admin", label: "Admin", role: "admin", who: "admin" },
+  { href: "/account", label: "Account", role: null, who: "", account: true },
   { href: "/metrics", label: "Metrics", role: null, who: "" },
 ];
 
@@ -26,18 +28,25 @@ export function HeaderNav() {
   const session = useSession();
   const hydrated = useHydrated();
 
-  const roles = hydrated && isConnected && session.status === "signedIn" ? session.roles : [];
+  const signedIn = hydrated && isConnected && session.status === "signedIn";
+  const roles = signedIn ? session.roles : [];
 
   return (
     <>
       {TABS.map((t) => {
-        const open = t.role === null || canOpen(roles, t.role);
+        const open = t.account ? signedIn : t.role === null || canOpen(roles, t.role);
         if (!open) {
           return (
             <span
               key={t.href}
               aria-disabled="true"
-              title={roles.length === 0 ? `Sign in as a ${t.who} to open this` : `Only for ${t.who} accounts`}
+              title={
+                t.account
+                  ? "Sign in to choose your roles"
+                  : roles.length === 0
+                    ? `Sign in as a ${t.who} to open this`
+                    : `Only for ${t.who} accounts`
+              }
               className={`${TAB_CLS} cursor-default text-gneutral/60`}
             >
               {t.label}

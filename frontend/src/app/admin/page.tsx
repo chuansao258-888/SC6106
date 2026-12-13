@@ -1,40 +1,27 @@
 "use client";
 
-// FR-02/FR-03/FR-14 operator console: profiles come from the API, the
-// authoritative role/active/pause flags from the chain; every write is one
-// signed sequence through useTx.
+// FR-14 operator console: participants verify and pick their own roles; the
+// admin only suspends / reactivates wallets and pauses activity. Profiles
+// come from the API, the authoritative role/active/pause flags from the
+// chain; every write is one signed sequence through useTx.
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { isAddress } from "viem";
-import type { Address } from "viem";
 import { useAccount, useReadContracts } from "wagmi";
 
 import { MessageBlock } from "@/components/MessageBlock";
 import { PAGE_SHELL, RoleGate } from "@/components/RoleGate";
 import { Btn } from "@/components/ui/Btn";
-import { Field, inputCls } from "@/components/ui/Field";
 import { PageHead } from "@/components/ui/PageHead";
 import { TxDialog } from "@/components/ui/TxDialog";
 import { useTx, type TxStep } from "@/hooks/useTx";
 import { addressesSafe, targetChain } from "@/lib/contracts";
 import { participantRegistryAbi, invoiceRegistryAbi, financingPoolAbi } from "@/lib/abi";
-import { messageFor, type MessagePair } from "@/lib/errors";
-import { createParticipant, listParticipants } from "@/lib/endpoints";
+import { messageFor } from "@/lib/errors";
+import { listParticipants } from "@/lib/endpoints";
 import { fmtDate, shortAddr } from "@/lib/format";
-import { ROLE_ENUM, type ParticipantRole } from "@/lib/types";
+import { ROLE_ENUM } from "@/lib/types";
 import { pollUntil } from "@/lib/terms";
-
-const UEN_INPUT = /^\d{8}[A-Z]$/;
-
-interface OnboardDraft {
-  name: string;
-  role: ParticipantRole;
-  uen: string;
-  address: string;
-}
-
-const emptyDraft: OnboardDraft = { name: "", role: "supplier", uen: "", address: "" };
 
 export default function AdminPage() {
   return (
@@ -88,59 +75,12 @@ function AdminWorkspace() {
     return r && r.status === "success" ? Boolean(r.result) : null;
   };
 
-  const [draft, setDraft] = useState<OnboardDraft>(emptyDraft);
-  const [formError, setFormError] = useState<MessagePair | null>(null);
   const busy = tx.active || !addrs;
 
   // the badge reads the on-chain flag first, so it has to be refreshed with the list
   const refreshParticipants = () => {
     void queryClient.invalidateQueries({ queryKey: ["participants"] });
     void activeQ.refetch();
-  };
-
-  const onboard = async () => {
-    if (!addrs) return;
-    if (!draft.name.trim()) return setFormError({ title: "Name is required", detail: "Enter the participant's name." });
-    if (!UEN_INPUT.test(draft.uen)) return setFormError({ title: "UEN must be 8 digits + a letter", detail: "Format: 201523411K." });
-    if (!isAddress(draft.address.trim())) return setFormError({ title: "Wallet address is not valid", detail: "Paste the participant's 0x address." });
-    setFormError(null);
-
-    const addr = draft.address.trim() as Address;
-    let profile;
-    try {
-      profile = await createParticipant({
-        address: addr,
-        role: draft.role,
-        uen: draft.uen,
-        name: draft.name.trim(),
-      });
-    } catch (e) {
-      // 409 duplicate UEN+role lands here with the code-mapped wording (API-04).
-      setFormError(messageFor(e));
-      refreshParticipants();
-      return;
-    }
-    const ok = await tx.run(
-      [
-        {
-          label: "Onboard on chain",
-          to: addrs.ParticipantRegistry,
-          abi: participantRegistryAbi,
-          functionName: "onboard",
-          args: [addr, ROLE_ENUM[draft.role], profile.uenHash],
-        },
-      ],
-      {
-        waitIndexed: () =>
-          pollUntil(async () => {
-            const list = await listParticipants();
-            const row = list.find((p) => p.address.toLowerCase() === addr.toLowerCase() && p.role === draft.role);
-            return row !== undefined && row.active;
-          }),
-      },
-    );
-    refreshParticipants();
-    if (ok) setDraft(emptyDraft);
   };
 
   const setActive = async (p: (typeof rows)[number], active: boolean) => {
@@ -204,7 +144,7 @@ function AdminWorkspace() {
       <PageHead
         kicker="Operator console"
         title="Participants"
-        desc="Manage who may register, confirm and finance, and pause activity while keeping repayments open."
+        desc="Participants verify their identity and choose their own roles from the Account page. Here you suspend or reactivate wallets and pause activity while keeping repayments open."
       />
 
       <section className="mb-10 flex flex-wrap items-start justify-between gap-4 rounded-xl border border-gborder bg-gsurface p-5">
@@ -235,49 +175,6 @@ function AdminWorkspace() {
         >
           {bothPaused ? "Unpause registry" : "Pause registry"}
         </Btn>
-      </section>
-
-      <section className="mb-10">
-        <h2 className="mb-3 text-base">Onboard participant</h2>
-        <form
-          className="rounded-xl border border-gborder bg-gsurface p-6"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void onboard();
-          }}
-        >
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Field label="Name" htmlFor="p-name">
-              <input id="p-name" required className={inputCls} placeholder="Marina Bay Construction" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-            </Field>
-            <Field label="Role" htmlFor="p-role">
-              <select id="p-role" className={inputCls} value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value as ParticipantRole })}>
-                <option value="supplier">Supplier</option>
-                <option value="buyer">Buyer</option>
-                <option value="financier">Financier</option>
-              </select>
-            </Field>
-            <Field label="UEN" htmlFor="p-uen" hint="8 digits + letter, e.g. 201523411K">
-              <input id="p-uen" required pattern="[0-9]{8}[A-Z]" className={`${inputCls} font-mono`} value={draft.uen} onChange={(e) => setDraft({ ...draft, uen: e.target.value.toUpperCase() })} />
-            </Field>
-            <Field label="Wallet address" htmlFor="p-addr">
-              <input id="p-addr" required className={`${inputCls} font-mono`} placeholder="0x…" value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} />
-            </Field>
-          </div>
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-gborder pt-4">
-            <span className="text-xs text-gneutral">
-              Name and UEN stay off-chain; only a hash of the UEN is recorded on chain.
-            </span>
-            <Btn type="submit" disabled={busy || !onTarget}>
-              Add &amp; sign
-            </Btn>
-          </div>
-          {formError && (
-            <div className="mt-4">
-              <MessageBlock msg={formError} />
-            </div>
-          )}
-        </form>
       </section>
 
       <section>
@@ -343,7 +240,7 @@ function AdminWorkspace() {
               {rows.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-12 text-center text-sm text-gtext2">
-                    No participants yet. Add the first participant above.
+                    No participants yet. Wallets verify an identity and add roles themselves from the Account page.
                   </td>
                 </tr>
               )}
