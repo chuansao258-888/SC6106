@@ -70,7 +70,7 @@ and adds programmable settlement. A production deployment would likely use a per
 | G-2 | Stop fictitious invoices from being financed | **M-02** share of unconfirmed invoices that can be funded | Depends on manual checks | 0 % | TC-S05 |
 | G-3 | Faster access to cash for SMEs | **M-03** time from invoice registration to funds received | Days to weeks (E6) | < 10 min in the demo | Block timestamps, TC-S01 |
 | G-4 | Remove manual buyer verification | **M-04** verification contacts per financed invoice | ≥ 1 call or letter (E6) | 0 | Process comparison |
-| G-5 | Keep on-chain cost low | **M-05** gas per invoice lifecycle (register → repay) | n/a | < 600k gas in total | Gas report |
+| G-5 | Keep on-chain cost low | **M-05** gas per invoice lifecycle (register → repay) | n/a | < 610k gas in total | Gas report |
 | G-6 | Usable by non-crypto finance staff | **M-06** SUS score | n/a | ≥ 70 with ≥ 5 testers | Questionnaire |
 | G-7 | Transparent audit trail | **M-07** share of lifecycle transitions with an on-chain event | Private logs | 100 % | Event coverage check, TC-S01 |
 
@@ -183,16 +183,16 @@ Priority: **P0** = MVP, must pass acceptance · **P1** = planned enhancement · 
 | ID | Pri | Requirement | Preconditions | Steps | Expected result | Errors / edge cases |
 |---|---|---|---|---|---|---|
 | FR-01 | P0 | Wallet sign-in | MetaMask installed | Connect → sign SIWE message | Session (JWT) bound to the address; role loaded | No wallet → install prompt; wrong chain → switch prompt; expired nonce → re-sign |
-| FR-02 | P0 | Onboard participant | Caller is admin | Enter address, role, UEN → sign tx | Participant active on-chain; profile stored off-chain | Address already onboarded → revert; invalid UEN format → 422 |
-| FR-03 | P0 | Suspend / reactivate participant | Admin | Toggle → sign tx | Suspended address cannot act in any role | — |
+| FR-02 | P0 | Onboard participant | Caller is admin | Enter address, role, UEN → sign tx | Participant active on-chain with that role; one wallet may hold supplier, buyer and financier, all under one UEN; profile stored off-chain | Role already held → revert; a different UEN for the same wallet → revert (409 before the tx); invalid UEN format → 422 |
+| FR-03 | P0 | Suspend / reactivate participant | Admin | Toggle → sign tx | Suspended address cannot act in any of its roles | — |
 | FR-04 | P0 | Prepare invoice | Active supplier; buyer active | Upload PDF + invoice no., amount, currency, issue and due dates, buyer | Backend stores the PDF, returns `invoiceNoHash`, `docHash`, `invoiceKey`; frontend recomputes and matches | Not a PDF / > 5 MB → 422; key already active → 409 `DUPLICATE_INVOICE` and the attempt is logged |
-| FR-05 | P0 | Register invoice on-chain | FR-04 done | Sign `register` | Invoice NFT minted to supplier; status `Registered` | Duplicate key → `DuplicateInvoice`; due date not in future → `InvalidTerms`; inactive buyer → `NotActive` |
+| FR-05 | P0 | Register invoice on-chain | FR-04 done | Sign `register` | Invoice NFT minted to supplier; status `Registered` | Duplicate key → `DuplicateInvoice`; due date not in future → `InvalidTerms`; inactive buyer → `NotActive`; supplier and buyer share a UEN → `SameParty` |
 | FR-06 | P0 | Buyer confirms | Caller is the invoice's buyer; status `Registered` | Review terms and PDF → sign `confirm` | Status `Confirmed` | Wrong caller → `NotInvoiceBuyer` |
 | FR-07 | P0 | Buyer rejects | As FR-06 | Choose reason → sign `reject` | Status `Rejected`; key released | — |
 | FR-08 | P0 | Supplier cancels | Supplier; status `Registered` or `Confirmed` | Sign `cancel` | Status `Cancelled`; key released | Listed or later → `InvalidStatus` |
 | FR-09 | P0 | List for financing | Supplier; `Confirmed`; due date in future | Enter advance % and fee % → sign `list` | Status `Listed`; visible in marketplace | advance + fee > 100 % or advance = 0 → `InvalidTerms` |
 | FR-10 | P1 | Delist | Supplier; `Listed` | Sign `delist` | Back to `Confirmed` | — |
-| FR-11 | P0 | Fund listing | Active financier; `Listed`; not past due; tSGD approved | Approve tSGD → sign `fund` | Supplier receives the advance; financier holds the invoice NFT; status `Financed` | Insufficient allowance or balance → revert, shown in plain words |
+| FR-11 | P0 | Fund listing | Active financier; `Listed`; not past due; tSGD approved | Approve tSGD → sign `fund` | Supplier receives the advance; financier holds the invoice NFT; status `Financed` | Financier shares a UEN with the supplier or buyer → `SameParty`; insufficient allowance or balance → revert, shown in plain words |
 | FR-12 | P0 | Repay | `Financed`; payer approved face amount | Approve → sign `repay` | Financier gets advance + fee; supplier gets the rest; status `Repaid` | Works while paused (X6) |
 | FR-13 | P0 | Declare default | Caller holds the NFT; now > due + grace; `Financed` | Sign `declareDefault` | Status `Defaulted`; buyer default count +1 | Too early → `GracePeriodNotOver` |
 | FR-14 | P0 | Emergency pause | Admin | Sign `pause` / `unpause` | Register, list and fund revert while paused | — |
@@ -327,3 +327,6 @@ Deadline: **to be confirmed**. The phases will be dated once it is known.
 - **2026-12-12 (user)**: Direction A (invoice finance) chosen; solo developer delivering group-scale scope;
   everything hosted on Render. Supersedes the earlier requirements baseline.
 - **2026-12-12**: Uniqueness key no longer includes amount or dates, and UENs come from the on-chain registry (SR-10, ADR-002).
+- **2026-12-13 (user)**: One wallet may hold several business roles under one UEN (FR-02/03); supplier, buyer and
+  financier of an invoice must be different UENs (FR-05, FR-11). M-05 target raised to < 610k gas to pay for that
+  check.

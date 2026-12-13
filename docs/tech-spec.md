@@ -117,20 +117,23 @@ Roles: `DEFAULT_ADMIN_ROLE` (deployer; a multisig in production), `KYC_ADMIN_ROL
 
 ```solidity
 enum Role { None, Supplier, Buyer, Financier }
-struct Participant { Role role; bool active; uint64 joinedAt; bytes32 uenHash; }
+struct Participant { uint8 roles; bool active; uint64 joinedAt; bytes32 uenHash; } // roles: bit 1 << Role
 mapping(address => Participant) private _participants;
 mapping(bytes32 uenHash => mapping(Role => bool)) private _uenRoleTaken; // one wallet per UEN per role
 ```
 
 | Function | Caller | Checks | Effect | Event / errors |
 |---|---|---|---|---|
-| `onboard(address account, Role role, bytes32 uenHash)` | `KYC_ADMIN_ROLE` | account ≠ 0; role ≠ None; not already onboarded; UEN/role pair not taken | store, active = true | `ParticipantOnboarded(account, role, uenHash)` · `ZeroAddress`, `AlreadyOnboarded`, `UenRoleTaken`, `InvalidRole` |
-| `setActive(address account, bool active)` | `KYC_ADMIN_ROLE` | onboarded | flag | `ParticipantStatusChanged(account, active)` · `NotOnboarded` |
-| `isActive(address, Role) view` | any | — | — | — |
+| `onboard(address account, Role role, bytes32 uenHash)` | `KYC_ADMIN_ROLE` | account ≠ 0; role ≠ None; an existing wallet keeps its UEN and does not hold the role yet; UEN/role pair not taken | new wallet: store UEN, active = true; add the role bit | `ParticipantOnboarded(account, role, uenHash)` · `ZeroAddress`, `UenMismatch`, `RoleAlreadyHeld`, `UenRoleTaken`, `InvalidRole` |
+| `setActive(address account, bool active)` | `KYC_ADMIN_ROLE` | onboarded | flag for every role of the wallet | `ParticipantStatusChanged(account, active)` · `NotOnboarded` |
+| `isActive(address, Role) view` | any | — | active and holds the role | — |
+| `rolesOf(address) view` | any | — | role bitmask | — |
+| `sharesUen(address account, address a, address b) view` | any | — | true when `account` has the UEN of `a` or `b` | — |
 | `uenHashOf(address) view` | any | — | — | — |
 
-A company that is both supplier and buyer uses two wallets (one per role). This keeps the permission checks
-unambiguous.
+One wallet may hold supplier, buyer and financier at once, always under one UEN; a company may also keep one
+wallet per role. Either way the invoice contracts refuse the same UEN on two sides of an invoice (`SameParty`),
+so a company cannot confirm or fund its own receivable.
 
 ### 2.3 InvoiceRegistry
 
@@ -165,7 +168,7 @@ uint256 private _nextId = 1;
 
 | Function | Caller | Checks | Effect | Event / errors |
 |---|---|---|---|---|
-| `register(address buyer, bytes32 invoiceNoHash, uint128 amount, uint64 issueDate, uint64 dueDate, bytes32 docHash) returns (uint256)` | active Supplier; not paused | buyer active Buyer; amount > 0; issueDate ≤ now < dueDate; key free | mint to supplier; status Registered; `activeTokenOf[key] = id` | `InvoiceRegistered(id, key, supplier, buyer, amount, issueDate, dueDate, docHash)` · `DuplicateInvoice(key, existingId)`, `InvalidTerms`, `NotActive` |
+| `register(address buyer, bytes32 invoiceNoHash, uint128 amount, uint64 issueDate, uint64 dueDate, bytes32 docHash) returns (uint256)` | active Supplier; not paused | buyer active Buyer; supplier UEN ≠ buyer UEN; amount > 0; issueDate ≤ now < dueDate; key free | mint to supplier; status Registered; `activeTokenOf[key] = id` | `InvoiceRegistered(id, key, supplier, buyer, amount, issueDate, dueDate, docHash)` · `DuplicateInvoice(key, existingId)`, `InvalidTerms`, `NotActive`, `SameParty` |
 | `confirm(uint256 id)` | invoice buyer, active | status Registered | Confirmed | `InvoiceConfirmed(id)` · `NotInvoiceBuyer`, `InvalidStatus`, `NotActive` |
 | `reject(uint256 id, uint8 reason)` | invoice buyer (active or not, so a bad invoice can always be refused) | status Registered; reason 1 not recognised, 2 wrong amount, 3 wrong dates, 4 other | Rejected; free key | `InvoiceRejected(id, reason)` · `NotInvoiceBuyer`, `InvalidStatus`, `InvalidReason` |
 | `cancel(uint256 id)` | invoice supplier, active | status Registered or Confirmed | Cancelled; free key | `InvoiceCancelled(id)` · `NotInvoiceSupplier`, `InvalidStatus`, `NotActive` |
@@ -210,7 +213,7 @@ construction; fuzz tests check it (TC-C30).
 |---|---|---|---|---|
 | `list(uint256 id, uint16 advanceBps, uint16 feeBps)` | invoice supplier, active; not paused | status Confirmed; now < dueDate; 0 < advanceBps; advanceBps + feeBps ≤ 10_000 | store terms; registry → Listed | `Listed(id, advanceBps, feeBps)` · `NotInvoiceSupplier`, `NotActive`, `InvalidStatus`, `InvoiceOverdue`, `InvalidTerms` |
 | `delist(uint256 id)` | invoice supplier, active | status Listed | delete terms; → Confirmed | `Delisted(id)` · `NotInvoiceSupplier`, `NotActive`, `InvalidStatus` |
-| `fund(uint256 id)` | active Financier; not paused; `nonReentrant` | status Listed; now < dueDate | **effects first**: store financier, advance, fundedAt; registry → Financed, transfer token to financier; **then** `safeTransferFrom(financier → supplier, advance)` | `Funded(id, financier, advance)` · `NotActive`, `InvalidStatus`, `InvoiceOverdue` |
+| `fund(uint256 id)` | active Financier; not paused; `nonReentrant` | status Listed; now < dueDate; financier UEN ≠ supplier and buyer UEN | **effects first**: store financier, advance, fundedAt; registry → Financed, transfer token to financier; **then** `safeTransferFrom(financier → supplier, advance)` | `Funded(id, financier, advance)` · `NotActive`, `InvalidStatus`, `InvoiceOverdue`, `SameParty` |
 | `repay(uint256 id)` | anyone; **allowed while paused**; `nonReentrant` | status Financed | registry → Repaid; pull `F` from caller; pay holder `financierShare`, supplier remainder | `Repaid(id, payer, financierShare, supplierRemainder)` · `InvalidStatus` |
 | `declareDefault(uint256 id)` | current token holder, active Financier | status Financed; now > dueDate + gracePeriod | registry.recordDefault | `DefaultDeclared(id)` · `NotTokenHolder`, `InvalidStatus`, `GracePeriodNotOver(availableAt)` |
 | `setGracePeriod(uint64)` | `DEFAULT_ADMIN_ROLE` | ≤ 90 days | — | `GracePeriodSet(old, new)` · `GracePeriodTooLong(maxPeriod)` |
@@ -358,12 +361,12 @@ Base URL `/api/v1`. JSON throughout; errors use one shape:
 | ID | Method + path | Auth | Request | Response | Errors |
 |---|---|---|---|---|---|
 | API-01 | `POST /auth/nonce` | — | `{address}` | `{nonce, expiresAt}` | 422 |
-| API-02 | `POST /auth/verify` | — | `{message, signature}` | `{token, address, role}` | 401 `INVALID_SIGNATURE`, `NONCE_EXPIRED`, `WRONG_CHAIN` |
-| API-03 | `GET /me` | JWT | — | participant profile | 401 |
-| API-04 | `POST /participants` | JWT admin | `{address, role, uen, name}` | profile + `uenHash` to use in `onboard` | 403, 409 |
+| API-02 | `POST /auth/verify` | — | `{message, signature}` | `{token, address, roles, role}`; `roles` ordered supplier, buyer, financier, or `["admin"]` / `["none"]`; `role` = `roles[0]` | 401 `INVALID_SIGNATURE`, `NONCE_EXPIRED`, `WRONG_CHAIN` |
+| API-03 | `GET /me` | JWT | — | `{address, roles, profiles[]}` (one profile per role) | 401 |
+| API-04 | `POST /participants` | JWT admin | `{address, role, uen, name}` | profile + `uenHash` to use in `onboard`; an existing address may add a role with the same UEN | 403, 409 `PARTICIPANT_EXISTS`, `UEN_MISMATCH` |
 | API-05 | `GET /participants` | JWT admin | — | list | 403 |
 | API-06 | `POST /invoices/prepare` | JWT supplier | multipart: `pdf`, `invoiceNo`, `buyer`, `amountCents`, `issueDate`, `dueDate` | `{draftId, invoiceNoHash, invoiceKey, docHash}` | 409 `DUPLICATE_INVOICE`, 422 `INVALID_PDF`, `INVALID_FIELDS` |
-| API-07 | `GET /invoices?role=&status=&page=` | JWT | — | paged list | — |
+| API-07 | `GET /invoices?role=&status=&page=` | JWT | — | paged list; `role` must be one of the caller's roles and is required when it holds several | 403, 422 |
 | API-08 | `GET /invoices/{tokenId}` | JWT | — | invoice + listing + risk | 404 |
 | API-09 | `GET /invoices/{tokenId}/document` | JWT party | — | `application/pdf` | 403, 404 |
 | API-10 | `GET /invoices/{tokenId}/events` | public | — | timeline | 404 |
@@ -372,11 +375,12 @@ Base URL `/api/v1`. JSON throughout; errors use one shape:
 | API-13 | `GET /health` | public | — | `{status, db, rpc, lastBlock}` | 503 only when the database is down; an RPC failure reports `rpc: "down"` with 200 so a flaky RPC does not restart the service |
 
 SIWE: the message must carry the frontend domain, chain 11155111 and the server nonce. A nonce is single-use
-and lives 5 minutes. The JWT carries `sub` = address and `role`, signed HS256 with `JWT_SECRET`, TTL 60 min.
+and lives 5 minutes. The JWT carries `sub` = address and `roles`, signed HS256 with `JWT_SECRET`, TTL 60 min.
 
-Role at sign-in: `admin` when the address holds `KYC_ADMIN_ROLE` on `ParticipantRegistry` (read on chain at
-`/auth/verify`); otherwise the role of its active, indexed `participants` row; otherwise `none`, which can use
-the public pages and the faucet. `POST /participants` stores the profile inactive; the indexer activates it
+Roles at sign-in: `["admin"]` when the address holds `KYC_ADMIN_ROLE` on `ParticipantRegistry` (read on chain
+at `/auth/verify`; admin never mixes with business roles); otherwise the roles of its active, indexed
+`participants` rows (one row per address and role); otherwise `["none"]`, which can use the public pages and
+the faucet. A token issued before roles became a list is refused, so the client signs in again. `POST /participants` stores the profile inactive; the indexer activates it
 when `ParticipantOnboarded` arrives.
 
 Versioning: breaking changes go to `/api/v2`. The frontend pins its version.
@@ -402,7 +406,7 @@ sequenceDiagram
     API->>API: verify signature, domain, chain, expiry
     API->>DB: mark nonce used; load participant
     API->>API: KYC_ADMIN_ROLE on chain → admin
-    API-->>UI: JWT + role
+    API-->>UI: JWT + roles
 ```
 
 ### 5.2 Prepare and register an invoice (FR-04, FR-05)
@@ -562,3 +566,7 @@ recorded in NFR-04 and in the Test Report environment section.
 - **2026-12-12**: §7.2 lists the contract-address and chain variables; §7.3 notes the workflow file exists but
   has never run (plan R8).
 - **2026-12-12**: §4 records how the role is resolved at sign-in and when `/health` returns 503 (plan R6).
+- **2026-12-13**: §2.2 one wallet may hold several business roles under one UEN (`rolesOf`, `sharesUen`,
+  `UenMismatch`, `RoleAlreadyHeld`; `AlreadyOnboarded` removed); §2.3/§2.4 `register` and `fund` refuse the same
+  UEN on two sides (`SameParty`); §4 API-02/03/04/07 and sign-in carry a role list. Replaces the one-wallet-per-role
+  rule of §2.2 (user decision, [plan](plans/multi-role.md)).
