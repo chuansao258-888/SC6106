@@ -1,6 +1,6 @@
 # Multi-role participants and the same-party guard
 
-Status: IN PROGRESS (2026-12-13)
+Status: IN REVIEW (2026-12-13)
 
 One wallet may hold several business roles (supplier, buyer, financier), and no
 invoice may have the same company on two of its sides. Admin stays a separate
