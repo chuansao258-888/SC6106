@@ -12,6 +12,7 @@ its own wallet, and financing and repayment settle atomically in smart contracts
 | Web app | <https://invoicechain-web.onrender.com> |
 | API (OpenAPI docs at `/docs`) | <https://invoicechain-api.onrender.com> |
 | Contracts | Sepolia, addresses in [`contracts/deployments/sepolia.json`](contracts/deployments/sepolia.json) |
+| User manual | [docs/user-manual.md](docs/user-manual.md): setup and step-by-step guides for supplier, buyer, financier and admin |
 | Design documents | [PRD](docs/prd.md) (what and why) · [Tech Spec](docs/tech-spec.md) (how) · [Test Report](docs/test-report.md) (evidence) · [index](docs/README.md) |
 
 The Render services run on the free plan: the first request after an idle period can take up to a minute.
@@ -475,6 +476,7 @@ services sleep when idle, so the first request after a pause takes 30–60 s; th
 | [`docs/prd.md`](docs/prd.md) | Goals, metrics, requirements, pages (`G-` `M-` `FR-` `NFR-` `SR-` `UR-`) |
 | [`docs/tech-spec.md`](docs/tech-spec.md) | Architecture, contracts, data model, API, threats, decisions (`ADR-` `API-` `TH-`) |
 | [`docs/test-report.md`](docs/test-report.md) | Test cases, results, defects, sign-off (`TC-` `BUG-`) |
+| [`docs/user-manual.md`](docs/user-manual.md) | How to use the app, by role |
 | [`docs/acceptance-sepolia-run.md`](docs/acceptance-sepolia-run.md) | Deployed acceptance pass with a real wallet |
 | [`docs/architecture/`](docs/architecture/README.md) | Module contracts: documentation rules, frontend UI rules |
 | [`docs/plans/`](docs/plans/README.md) | Feature plans (temporary) |

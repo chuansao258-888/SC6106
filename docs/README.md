@@ -7,6 +7,7 @@ Status: IN REVIEW (2026-12-13)
 | [prd.md](prd.md) | What and why: problem evidence, goals and metrics, roles, requirements, pages | IN REVIEW |
 | [tech-spec.md](tech-spec.md) | How: architecture, contracts, data model, API, sequences, threat model, ADRs | IN REVIEW |
 | [test-report.md](test-report.md) | Evidence: test plan, results, gas, security, scenarios, traceability, sign-off | PLANNED |
+| [user-manual.md](user-manual.md) | Usage: setup, then step-by-step guides for supplier, buyer, financier and admin | DONE |
 | [acceptance-wallet-run.md](acceptance-wallet-run.md) | Evidence: one live acceptance pass driven through a real MetaMask wallet on the local stack | DONE |
 | [acceptance-sepolia-run.md](acceptance-sepolia-run.md) | Evidence: the first deployed acceptance pass on Sepolia + Render with a real MetaMask wallet | DONE |
 | [SC6106 Group Project.docx](SC6106%20Group%20Project.docx) | Assignment brief (source) | — |
