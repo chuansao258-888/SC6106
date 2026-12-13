@@ -37,8 +37,8 @@ describe("InvoiceRegistry (TC-C07..TC-C16)", async () => {
     const f = await fixture();
     const wallets = await f.viem.getWalletClients();
     const shared = keccak256(toBytes("UEN-SAME"));
-    await f.onboard(wallets[8].account.address, ROLE.Supplier, shared);
-    await f.onboard(wallets[9].account.address, ROLE.Buyer, shared);
+    await f.join(wallets[8].account.address, ROLE.Supplier, shared);
+    await f.join(wallets[9].account.address, ROLE.Buyer, shared);
     await assert.rejects(f.register({ supplier: wallets[8], buyer: wallets[9].account.address }), /SameParty/);
   });
 

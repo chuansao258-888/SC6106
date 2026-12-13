@@ -17,7 +17,7 @@ describe("System (TC-C32)", async () => {
     const buy = f.w.buyer.account.address;
     const fin = f.w.financier.account.address;
 
-    // onboard (fixture) — both parties live
+    // verified and joined (fixture) — both parties live
     assert.equal(await f.participants.read.isActive([sup, ROLE.Supplier]), true);
     assert.equal(await f.participants.read.isActive([buy, ROLE.Buyer]), true);
 

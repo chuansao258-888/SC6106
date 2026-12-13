@@ -3,7 +3,7 @@
 //   npx hardhat node
 //   npx hardhat ignition deploy ignition/modules/InvoiceChain.ts --network localhost
 //   npx hardhat run scripts/scenarios.ts --network localhost
-// Participants are onboarded with fresh UENs every run, so the suite is repeatable.
+// Participants verify with fresh UENs every run, so the suite is repeatable.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { network } from "hardhat";
@@ -183,9 +183,9 @@ function report(id: string, expected: string, observed: string, pass: boolean, t
   console.log(`${id} ${pass ? "PASS" : "FAIL"} expected=${expected} observed=${observed} tx=${tx}`);
 }
 
-// ---- pick this run's cast and onboard it ----
+// ---- pick this run's cast and let it join ----
 // Roles stay on chain, so repeat runs rotate through free wallet sets: the
-// number of onboards already on chain selects the set (five per run: three
+// number of role grants already on chain selects the set (five per run: three
 // wallets, then two extra roles on the supplier wallet in TC-S09/S10).
 const ONBOADED_TOPIC = keccak256(toBytes("ParticipantOnboarded(address,uint8,bytes32)"));
 const participantsAddr = participants.address;
@@ -209,15 +209,15 @@ const uens = {
   buyer: `${runTag}B00001`.slice(0, 9) + "A",
   financier: `${runTag}F00001`.slice(0, 9) + "A",
 };
-await participants.write.onboard([supplier.account!.address, ROLE.Supplier, uenHashOf(uens.supplier)], {
-  account: admin.account!,
-});
-await participants.write.onboard([buyer.account!.address, ROLE.Buyer, uenHashOf(uens.buyer)], {
-  account: admin.account!,
-});
-await participants.write.onboard([financier.account!.address, ROLE.Financier, uenHashOf(uens.financier)], {
-  account: admin.account!,
-});
+// The admin (deployer) is the demo verifier; each wallet adds its own role.
+async function join(wallet: WalletClient, role: bigint, uen: string): Promise<Hex> {
+  await participants.write.verify([wallet.account!.address, uenHashOf(uen)], { account: admin.account! });
+  return (await participants.write.addRole([role], { account: wallet.account! })) as Hex;
+}
+
+await join(supplier, ROLE.Supplier, uens.supplier);
+await join(buyer, ROLE.Buyer, uens.buyer);
+await join(financier, ROLE.Financier, uens.financier);
 await token.write.faucet({ account: financier.account! });
 await token.write.faucet({ account: buyer.account! });
 
@@ -408,10 +408,7 @@ report(
 );
 
 // ---- TC-S09 one company on both sides: the supplier wallet also becomes a buyer ----
-const addBuyerTx = await participants.write.onboard(
-  [supplier.account!.address, ROLE.Buyer, uenHashOf(uens.supplier)],
-  { account: admin.account! },
-);
+const addBuyerTx = (await participants.write.addRole([ROLE.Buyer], { account: supplier.account! })) as Hex;
 const tsS09 = await now();
 const sameSides = await expectRevert(() =>
   registry.simulate.register(
@@ -421,10 +418,7 @@ const sameSides = await expectRevert(() =>
 report("TC-S09", "SameParty", sameSides, sameSides === "SameParty", addBuyerTx);
 
 // ---- TC-S10 the supplier's company funds its own listing ----
-const addFinancierTx = await participants.write.onboard(
-  [supplier.account!.address, ROLE.Financier, uenHashOf(uens.supplier)],
-  { account: admin.account! },
-);
+const addFinancierTx = (await participants.write.addRole([ROLE.Financier], { account: supplier.account! })) as Hex;
 const supplierRoles = Number((await participants.read.rolesOf([supplier.account!.address])) as number);
 const selfFund = await expectRevert(() => pool.simulate.fund([s06.id], { account: supplier.account! }));
 report(

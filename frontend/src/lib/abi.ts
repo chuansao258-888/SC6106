@@ -407,8 +407,35 @@ export const participantRegistryAbi = [
     "type": "error"
   },
   {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      }
+    ],
+    "name": "CompanyRequired",
+    "type": "error"
+  },
+  {
     "inputs": [],
     "name": "InvalidRole",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      },
+      {
+        "internalType": "enum ParticipantRegistry.Role",
+        "name": "role",
+        "type": "uint8"
+      }
+    ],
+    "name": "NotActive",
     "type": "error"
   },
   {
@@ -420,6 +447,17 @@ export const participantRegistryAbi = [
       }
     ],
     "name": "NotOnboarded",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      }
+    ],
+    "name": "NotVerified",
     "type": "error"
   },
   {
@@ -512,6 +550,25 @@ export const participantRegistryAbi = [
       }
     ],
     "name": "ParticipantStatusChanged",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "uenHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "ParticipantVerified",
     "type": "event"
   },
   {
@@ -616,6 +673,32 @@ export const participantRegistryAbi = [
     "type": "function"
   },
   {
+    "inputs": [],
+    "name": "VERIFIER_ROLE",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "enum ParticipantRegistry.Role",
+        "name": "role",
+        "type": "uint8"
+      }
+    ],
+    "name": "addRole",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
     "inputs": [
       {
         "internalType": "bytes32",
@@ -706,29 +789,6 @@ export const participantRegistryAbi = [
         "internalType": "address",
         "name": "account",
         "type": "address"
-      },
-      {
-        "internalType": "enum ParticipantRegistry.Role",
-        "name": "role",
-        "type": "uint8"
-      },
-      {
-        "internalType": "bytes32",
-        "name": "uenHash",
-        "type": "bytes32"
-      }
-    ],
-    "name": "onboard",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "account",
-        "type": "address"
       }
     ],
     "name": "participantOf",
@@ -743,6 +803,11 @@ export const participantRegistryAbi = [
           {
             "internalType": "bool",
             "name": "active",
+            "type": "bool"
+          },
+          {
+            "internalType": "bool",
+            "name": "verified",
             "type": "bool"
           },
           {
@@ -902,6 +967,24 @@ export const participantRegistryAbi = [
       }
     ],
     "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "uenHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "verify",
+    "outputs": [],
+    "stateMutability": "nonpayable",
     "type": "function"
   }
 ] as const;

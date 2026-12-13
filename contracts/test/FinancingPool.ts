@@ -94,9 +94,9 @@ describe("FinancingPool (TC-C17..TC-C29)", async () => {
     const { id } = await f.register();
     await f.confirm(id);
     await f.list(id);
-    await f.onboard(wallets[8].account.address, ROLE.Financier, SHARED.supplierUenHash);
+    await f.join(wallets[8].account.address, ROLE.Financier, SHARED.supplierUenHash);
     await assert.rejects(f.fund(id, wallets[8]), /SameParty/);
-    await f.onboard(wallets[9].account.address, ROLE.Financier, SHARED.buyerUenHash);
+    await f.join(wallets[9].account.address, ROLE.Financier, SHARED.buyerUenHash);
     await assert.rejects(f.fund(id, wallets[9]), /SameParty/);
   });
 
@@ -249,9 +249,9 @@ describe("FinancingPool (TC-C17..TC-C29)", async () => {
     await evil.write.setPool([pool.address]);
     const f = await makeKit({ viem, networkHelpers, token: evil, participants, registry, pool });
     assert.equal(await evil.read.decimals(), 2, "2-decimal tSGD stand-in");
-    await f.onboard(f.w.supplier.account.address, ROLE.Supplier, keccak256(toBytes("S")));
-    await f.onboard(f.w.buyer.account.address, ROLE.Buyer, keccak256(toBytes("B")));
-    await f.onboard(f.w.financier.account.address, ROLE.Financier, keccak256(toBytes("FN")));
+    await f.join(f.w.supplier.account.address, ROLE.Supplier, keccak256(toBytes("S")));
+    await f.join(f.w.buyer.account.address, ROLE.Buyer, keccak256(toBytes("B")));
+    await f.join(f.w.financier.account.address, ROLE.Financier, keccak256(toBytes("FN")));
     await evil.write.mint([f.w.financier.account.address, 1_000_000n]);
     await evil.write.mint([f.w.outsider.account.address, 1_000_000n]);
     const { id } = await f.register({ dueDate: f.now + 604_800n });

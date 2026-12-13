@@ -28,9 +28,16 @@ contract KeyInvariantTest is Test {
         registry = new InvoiceRegistry(participants);
         pool = new FinancingPool(registry, participants, IERC20(address(token)));
         registry.grantRole(registry.POOL_ROLE(), address(pool));
-        participants.onboard(supplier, ParticipantRegistry.Role.Supplier, bytes32("UEN-S"));
-        participants.onboard(buyer, ParticipantRegistry.Role.Buyer, bytes32("UEN-B"));
-        participants.onboard(financier, ParticipantRegistry.Role.Financier, bytes32("UEN-F"));
+        // The test contract deployed the registry, so it holds VERIFIER_ROLE; each wallet adds its own role.
+        participants.verify(supplier, bytes32("UEN-S"));
+        vm.prank(supplier);
+        participants.addRole(ParticipantRegistry.Role.Supplier);
+        participants.verify(buyer, bytes32("UEN-B"));
+        vm.prank(buyer);
+        participants.addRole(ParticipantRegistry.Role.Buyer);
+        participants.verify(financier, bytes32("UEN-F"));
+        vm.prank(financier);
+        participants.addRole(ParticipantRegistry.Role.Financier);
         token.faucet();
         vm.prank(financier);
         token.faucet();

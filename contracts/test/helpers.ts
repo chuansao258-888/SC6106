@@ -108,7 +108,7 @@ export interface Kit {
   startBlock: bigint;
   invoiceNoHash: Hex;
   key: Hex;
-  onboard(account: Address, role: bigint, uenHash: Hex): Promise<Hex>;
+  join(account: Address, role: bigint, uenHash: Hex): Promise<Hex>;
   register(opts?: Partial<RegisterOpts>): Promise<{ id: bigint; key: Hex; txHash: Hex }>;
   confirm(id?: bigint, account?: WalletClient): Promise<Hex>;
   reject(id: bigint, reason: number, account?: WalletClient): Promise<Hex>;
@@ -156,8 +156,12 @@ export async function makeKit(deps: {
   const now = BigInt(await networkHelpers.time.latest());
   const startBlock = await publicClient.getBlockNumber();
 
-  const onboard = async (account: Address, role: bigint, uenHash: Hex): Promise<Hex> =>
-    (await participants.write.onboard([account, role, uenHash], { account: w.admin.account })) as Hex;
+  const join = async (account: Address, role: bigint, uenHash: Hex): Promise<Hex> => {
+    await participants.write.verify([account, uenHash], { account: w.admin.account });
+    const wallet = walletList.find((candidate) => candidate.account.address.toLowerCase() === account.toLowerCase());
+    if (!wallet) throw new Error(`no test wallet for ${account}`);
+    return (await participants.write.addRole([role], { account: wallet.account })) as Hex;
+  };
 
   async function idFromRegistered(txHash: Hex): Promise<{ id: bigint; key: Hex }> {
     const ev = await txEvent(publicClient, registry as never, "InvoiceRegistered", txHash);
@@ -177,7 +181,7 @@ export async function makeKit(deps: {
     startBlock,
     invoiceNoHash: SHARED.invoiceNoHash,
     key: SHARED.invoiceKey,
-    onboard,
+    join,
     async register(opts = {}) {
       const o: RegisterOpts = {
         supplier: opts.supplier ?? w.supplier,
@@ -242,12 +246,12 @@ export async function invoiceFixture(): Promise<Kit> {
     registry: deployed.invoiceRegistry as Kit["registry"],
     pool: deployed.financingPool as Kit["pool"],
   });
-  // Onboard the cast with the shared vector's UEN hashes so TC-C08 keys hold.
-  await kit.onboard(kit.w.supplier.account.address, ROLE.Supplier, SHARED.supplierUenHash);
-  await kit.onboard(kit.w.buyer.account.address, ROLE.Buyer, SHARED.buyerUenHash);
-  await kit.onboard(kit.w.financier.account.address, ROLE.Financier, keccak256(toBytes("UEN-FIN-1")));
-  await kit.onboard(kit.w.financier2.account.address, ROLE.Financier, keccak256(toBytes("UEN-FIN-2")));
-  await kit.onboard(kit.w.buyer2.account.address, ROLE.Buyer, keccak256(toBytes("UEN-BUY-2")));
+  // Verify the cast with the shared vector's UEN hashes so TC-C08 keys hold.
+  await kit.join(kit.w.supplier.account.address, ROLE.Supplier, SHARED.supplierUenHash);
+  await kit.join(kit.w.buyer.account.address, ROLE.Buyer, SHARED.buyerUenHash);
+  await kit.join(kit.w.financier.account.address, ROLE.Financier, keccak256(toBytes("UEN-FIN-1")));
+  await kit.join(kit.w.financier2.account.address, ROLE.Financier, keccak256(toBytes("UEN-FIN-2")));
+  await kit.join(kit.w.buyer2.account.address, ROLE.Buyer, keccak256(toBytes("UEN-BUY-2")));
   // fund wallets that must pay: financiers advance, anyone-payer repays, buyer2 tests
   await kit.token.write.faucet({ account: kit.w.financier.account });
   await kit.token.write.faucet({ account: kit.w.financier2.account });
