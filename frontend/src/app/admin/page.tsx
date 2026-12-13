@@ -288,9 +288,9 @@ function AdminWorkspace() {
               <tr className="border-b border-gborder text-left text-[13px] text-gtext2">
                 <th className="px-4 py-3 font-medium">Participant</th>
                 <th className="px-4 py-3 font-medium">Role</th>
-                <th className="px-4 py-3 font-mono font-medium">UEN</th>
+                <th className="px-4 py-3 font-medium">UEN</th>
                 <th className="px-4 py-3 font-medium">Since</th>
-                <th className="px-4 py-3 text-right font-medium">Status</th>
+                <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 text-right font-medium">Actions</th>
               </tr>
             </thead>
@@ -311,7 +311,7 @@ function AdminWorkspace() {
                     <td className="px-4 py-3 text-[13px] text-gtext2" title={utcOf(p.createdAt)}>
                       {fmtDate(p.createdAt)}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3">
                       <span className={`rounded-full px-3 py-1 text-xs font-medium ${active ? "bg-gsuccess/10 text-gsuccess" : "bg-gerror/10 text-gerror"}`}>
                         {active ? "Active" : "Suspended"}
                       </span>

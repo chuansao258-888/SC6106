@@ -1,9 +1,10 @@
 import { FaucetCard } from "@/components/FaucetCard";
 import { HeroConnect } from "@/components/HeroConnect";
+import { HomeOverview } from "@/components/HomeOverview";
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-[1280px] px-6 py-16">
+    <main className="mx-auto w-full max-w-[1280px] px-6 py-12">
       <section className="grid items-start gap-6 lg:grid-cols-[1.1fr_1fr]">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-gneutral">
@@ -23,6 +24,7 @@ export default function Home() {
         </div>
         <FaucetCard />
       </section>
+      <HomeOverview />
     </main>
   );
 }

@@ -39,7 +39,7 @@ export function InvoiceTable({
             <th className="px-4 py-3 font-medium">{counterpartyLabel}</th>
             <th className="px-4 py-3 text-right font-medium">Amount</th>
             <th className="px-4 py-3 font-medium">Status</th>
-            <th className="px-4 py-3 text-right font-medium">{dueLabel}</th>
+            <th className="px-4 py-3 font-medium">{dueLabel}</th>
             <th className="px-4 py-3 text-right font-medium">Actions</th>
           </tr>
         </thead>
@@ -68,7 +68,7 @@ export function InvoiceTable({
                   <LedgerStrip status={i.status} compact />
                 </div>
               </td>
-              <td className="px-4 py-3 text-right">{due?.(i) ?? "—"}</td>
+              <td className="px-4 py-3">{due?.(i) ?? "—"}</td>
               <td className="px-4 py-3">
                 <div className="flex flex-wrap items-start justify-end gap-2">{actions(i)}</div>
               </td>
