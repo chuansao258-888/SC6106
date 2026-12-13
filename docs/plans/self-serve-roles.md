@@ -1,6 +1,6 @@
 # Self-serve roles with automatic company verification
 
-Status: IN REVIEW (2026-12-13)
+Status: DONE (2026-12-13)
 
 Participants choose their own roles. A wallet proves its company once through an automatic check; after that
 it adds supplier, buyer or financier by signing the transaction itself. The admin can no longer assign roles; it
@@ -69,3 +69,7 @@ End to end and docs
 ## 4. Change Log
 
 - **2026-12-13**: Plan created.
+- **2026-12-13**: Merged (`48bbe1d` contracts, `8b7f108` backend, `b24f85d` frontend, `fd5ef88` tests,
+  `b4df896`/`07ed251` docs). Contracts 41 passing, coverage 100 %; backend 107 passed with a node; frontend 37;
+  e2e 13/13; scenarios 10/10; lifecycle gas 601,946. Known limit: an individual who already holds the financier
+  role and later binds a company is not checked against another financier wallet of that company.
