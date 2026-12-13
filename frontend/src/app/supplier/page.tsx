@@ -20,7 +20,7 @@ import { useTx } from "@/hooks/useTx";
 import { messageFor, type MessagePair } from "@/lib/errors";
 import { invoiceReaches, listInvoices, prepareInvoice } from "@/lib/endpoints";
 import { fmtDate, shortAddr, sgd, utcLabel } from "@/lib/format";
-import { docHash, invoiceNoHash } from "@/lib/hashing";
+import { NO_DOCUMENT, docHash, invoiceNoHash } from "@/lib/hashing";
 import { addressesSafe } from "@/lib/contracts";
 import type { Invoice, StatusName } from "@/lib/types";
 import {
@@ -143,8 +143,7 @@ function SupplierWorkspace() {
     setFlow({ stage: "preparing", error: null });
     setRegistered(null);
 
-    if (!form.pdf) return fail({ title: "Attach the invoice PDF", detail: "Upload the invoice as a PDF." });
-    if (form.pdf.size > PDF_MAX_BYTES) return fail({ title: "PDF is larger than 5 MB", detail: "Upload a PDF smaller than 5 MB." });
+    if (form.pdf && form.pdf.size > PDF_MAX_BYTES) return fail({ title: "PDF is larger than 5 MB", detail: "Upload a PDF smaller than 5 MB." });
     if (!isAddress(form.buyer.trim())) return fail({ title: "Buyer is not a wallet address", detail: "Paste the buyer's onboarded 0x address (it comes from the admin register)." });
     const cents = centsFromSgd(form.amount);
     if (cents === null || cents <= 0) return fail({ title: "Amount is not an SGD value", detail: "Enter the face value in dollars with up to 2 cents decimals, e.g. 184500.00." });
@@ -153,13 +152,14 @@ function SupplierWorkspace() {
     if (dateError === "duePast") return fail({ title: "Due date must be in the future", detail: "Choose a future due date." });
     if (dateError === "issueFuture") return fail({ title: "Issue date is in the future", detail: "Use the date the invoice was raised, not a planned one." });
 
-    const bytes = new Uint8Array(await form.pdf.arrayBuffer());
-    if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
+    // the document is optional; when attached it must be a real PDF
+    const bytes = form.pdf ? new Uint8Array(await form.pdf.arrayBuffer()) : null;
+    if (bytes && new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
       return fail({ title: "That file is not a PDF", detail: "Export the invoice as PDF and upload it again." });
     }
 
     const fd = new FormData();
-    fd.set("pdf", form.pdf, form.pdf.name);
+    if (form.pdf) fd.set("pdf", form.pdf, form.pdf.name);
     fd.set("invoiceNo", form.invoiceNo);
     fd.set("buyer", form.buyer.trim());
     fd.set("amountCents", String(cents));
@@ -175,7 +175,7 @@ function SupplierWorkspace() {
     }
 
     const localNoHash = invoiceNoHash(form.invoiceNo);
-    const localDocHash = docHash(bytes);
+    const localDocHash = bytes ? docHash(bytes) : NO_DOCUMENT;
     if (localNoHash !== prepared.invoiceNoHash || localDocHash !== prepared.docHash) {
       return fail({
         title: "Invoice details could not be verified",
@@ -282,8 +282,8 @@ function SupplierWorkspace() {
             <Field label="Due date" htmlFor="n-due" hint="Must be future">
               <input id="n-due" required type="date" className={inputCls} value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} />
             </Field>
-            <Field label="Invoice PDF" htmlFor="n-pdf" hint="≤ 5 MB">
-              <input id="n-pdf" required type="file" accept="application/pdf" className="block w-full text-[13px] text-gtext2 file:mr-3 file:h-10 file:rounded-md file:border file:border-gborder file:bg-galt file:px-3 file:text-sm" onChange={(e) => setForm({ ...form, pdf: e.target.files?.[0] ?? null })} />
+            <Field label="Invoice PDF" htmlFor="n-pdf" hint="Optional · ≤ 5 MB">
+              <input id="n-pdf" type="file" accept="application/pdf" className="block w-full text-[13px] text-gtext2 file:mr-3 file:h-10 file:rounded-md file:border file:border-gborder file:bg-galt file:px-3 file:text-sm" onChange={(e) => setForm({ ...form, pdf: e.target.files?.[0] ?? null })} />
             </Field>
           </div>
           <p className="mt-3 text-xs text-gtext2">
@@ -291,7 +291,7 @@ function SupplierWorkspace() {
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-gborder pt-4">
             <span className="min-w-0 text-xs text-gneutral">
-              {form.pdf ? `${form.pdf.name} · ${Math.ceil(form.pdf.size / 1024)} KB` : "No file selected"}
+              {form.pdf ? `${form.pdf.name} · ${Math.ceil(form.pdf.size / 1024)} KB` : "No document attached"}
             </span>
             <span className="flex gap-2">
               <Btn tone="quiet" onClick={() => { setForm(null); setFlow({ stage: "idle", error: null }); }}>

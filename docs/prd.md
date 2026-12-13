@@ -185,7 +185,7 @@ Priority: **P0** = MVP, must pass acceptance · **P1** = planned enhancement · 
 | FR-01 | P0 | Wallet sign-in | MetaMask installed | Connect → sign SIWE message | Session (JWT) bound to the address; role loaded | No wallet → install prompt; wrong chain → switch prompt; expired nonce → re-sign |
 | FR-02 | P0 | Onboard participant | Caller is admin | Enter address, role, UEN → sign tx | Participant active on-chain with that role; one wallet may hold supplier, buyer and financier, all under one UEN; profile stored off-chain | Role already held → revert; a different UEN for the same wallet → revert (409 before the tx); invalid UEN format → 422 |
 | FR-03 | P0 | Suspend / reactivate participant | Admin | Toggle → sign tx | Suspended address cannot act in any of its roles | — |
-| FR-04 | P0 | Prepare invoice | Active supplier; buyer active | Upload PDF + invoice no., amount, currency, issue and due dates, buyer | Backend stores the PDF, returns `invoiceNoHash`, `docHash`, `invoiceKey`; frontend recomputes and matches | Not a PDF / > 5 MB → 422; key already active → 409 `DUPLICATE_INVOICE` and the attempt is logged |
+| FR-04 | P0 | Prepare invoice | Active supplier; buyer active | Invoice no., amount, currency, issue and due dates, buyer; optionally the PDF | Backend stores the PDF when given and returns `invoiceNoHash`, `docHash` (all zeros without a PDF), `invoiceKey`; frontend recomputes and matches | Uploaded file not a PDF / > 5 MB → 422; key already active → 409 `DUPLICATE_INVOICE` and the attempt is logged |
 | FR-05 | P0 | Register invoice on-chain | FR-04 done | Sign `register` | Invoice NFT minted to supplier; status `Registered` | Duplicate key → `DuplicateInvoice`; due date not in future → `InvalidTerms`; inactive buyer → `NotActive`; supplier and buyer share a UEN → `SameParty` |
 | FR-06 | P0 | Buyer confirms | Caller is the invoice's buyer; status `Registered` | Review terms and PDF → sign `confirm` | Status `Confirmed` | Wrong caller → `NotInvoiceBuyer` |
 | FR-07 | P0 | Buyer rejects | As FR-06 | Choose reason → sign `reject` | Status `Rejected`; key released | — |
@@ -235,7 +235,7 @@ declareDefault, pause, faucet, approve (the brief requires ≥ 2). Interacting c
 | SR-06 | Users sign every transaction in MetaMask; the backend never holds user keys. Deployer key only in local keystore / CI secrets |
 | SR-07 | Static analysis (Slither) with every finding triaged; fuzz and invariant tests on payout arithmetic |
 | SR-08 | SIWE with single-use nonce, expiry, domain and chain binding; JWT ≤ 60 min; CORS limited to the frontend origin |
-| SR-09 | Upload validation: MIME + `%PDF` magic bytes, ≤ 5 MB; parameterised SQL only |
+| SR-09 | Upload validation when a document is attached: MIME + `%PDF` magic bytes, ≤ 5 MB; parameterised SQL only |
 | SR-10 | Uniqueness uses UEN hashes taken from the on-chain participant registry, so a supplier cannot dodge dedupe by typing a different UEN (Tech Spec ADR-002) |
 
 ### 6.3 Usability
@@ -330,3 +330,5 @@ Deadline: **to be confirmed**. The phases will be dated once it is known.
 - **2026-12-13 (user)**: One wallet may hold several business roles under one UEN (FR-02/03); supplier, buyer and
   financier of an invoice must be different UENs (FR-05, FR-11). M-05 target raised to < 610k gas to pay for that
   check.
+- **2026-12-13 (user)**: The invoice PDF is optional (FR-04, SR-09); without one the `docHash` is zero and the invoice
+  page says no document is attached.

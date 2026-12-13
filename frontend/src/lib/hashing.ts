@@ -53,3 +53,10 @@ export function invoiceKey(supplierUenHash: Hex, buyerUenHash: Hex, invNoHash: H
 export function docHash(pdfBytes: Uint8Array | Hex): Hex {
   return sha256(pdfBytes);
 }
+
+/** docHash of an invoice registered without a document. */
+export const NO_DOCUMENT = `0x${"0".repeat(64)}` as const;
+
+export function hasDocument(hash: string | null | undefined): boolean {
+  return !!hash && hash.toLowerCase() !== NO_DOCUMENT;
+}

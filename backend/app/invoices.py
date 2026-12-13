@@ -28,6 +28,8 @@ from app.risk import load_risk
 router = APIRouter()
 
 _MAX_PDF_BYTES = 5 * 1024 * 1024
+# docHash of an invoice registered without a document
+NO_DOCUMENT = "0x" + "00" * 32
 PAGE_SIZE = 20
 
 
@@ -72,7 +74,7 @@ def listing_dict(l: Listing) -> dict[str, Any]:
 
 @router.post("/invoices/prepare", dependencies=[Depends(require_role("supplier"))])
 def prepare_invoice(
-    pdf: UploadFile = File(...),
+    pdf: UploadFile | None = File(None),
     invoice_no: str = Form(..., alias="invoiceNo"),
     buyer: str = Form(...),
     amount_cents: int = Form(..., alias="amountCents"),
@@ -82,9 +84,11 @@ def prepare_invoice(
     db: Session = Depends(get_db),
     chain: ChainReader = Depends(get_chain),
 ) -> dict:
-    blob = pdf.file.read()
-    # SR-09 / TH-12: content type, magic bytes and size all have to hold.
-    if pdf.content_type != "application/pdf" or not blob.startswith(b"%PDF") or len(blob) > _MAX_PDF_BYTES:
+    # The document is optional; when one is sent, content type, magic bytes and size all have to hold.
+    blob = pdf.file.read() if pdf is not None else b""
+    if pdf is not None and (
+        pdf.content_type != "application/pdf" or not blob.startswith(b"%PDF") or len(blob) > _MAX_PDF_BYTES
+    ):
         raise ApiError(422, "INVALID_PDF", "Upload must be a PDF of at most 5 MiB")
 
     errors: list[str] = []
@@ -131,13 +135,15 @@ def prepare_invoice(
         db.commit()
         raise ApiError(409, "DUPLICATE_INVOICE", "This invoice key is already active on chain", {"invoiceKey": key_hex})
 
-    pdf_hash = hashing.doc_hash(blob)
-    doc_hex = "0x" + pdf_hash.hex()
-    db.execute(
-        pg_insert(InvoiceDocument)
-        .values(doc_hash=doc_hex, pdf=blob, size_bytes=len(blob), uploaded_by=supplier)
-        .on_conflict_do_nothing(index_elements=["doc_hash"])
-    )
+    if pdf is None:
+        doc_hex = NO_DOCUMENT
+    else:
+        doc_hex = "0x" + hashing.doc_hash(blob).hex()
+        db.execute(
+            pg_insert(InvoiceDocument)
+            .values(doc_hash=doc_hex, pdf=blob, size_bytes=len(blob), uploaded_by=supplier)
+            .on_conflict_do_nothing(index_elements=["doc_hash"])
+        )
 
     fields = {
         # Keep the supplier's label for tables and documents; only the hash uses the canonical form.
@@ -241,7 +247,9 @@ def get_invoice_document(token_id: int, user: dict = Depends(current_user), db: 
     )
     if not allowed:
         raise ApiError(403, "FORBIDDEN", "Only invoice parties and engaged financiers may view the document")
-    document = db.get(InvoiceDocument, inv.doc_hash) if inv.doc_hash else None
+    if not inv.doc_hash or inv.doc_hash == NO_DOCUMENT:
+        raise ApiError(404, "NO_DOCUMENT", "This invoice was registered without a document")
+    document = db.get(InvoiceDocument, inv.doc_hash)
     if document is None:
         raise ApiError(404, "NOT_FOUND", "Document not found")
     return Response(content=document.pdf, media_type="application/pdf")

@@ -35,11 +35,14 @@ async function fillRegisterForm(page, { invoiceNo, buyer, amount, dueOffsetDays,
   await page.locator("#n-amt").fill(amount);
   await page.locator("#n-issue").fill(isoDate(0));
   await page.locator("#n-due").fill(isoDate(dueOffsetDays));
-  await page.locator("#n-pdf").setInputFiles({
-    name: `invoice-${label}.pdf`,
-    mimeType: "application/pdf",
-    buffer: pdfBytes(label),
-  });
+  // label null registers without a document (the PDF is optional)
+  if (label !== null) {
+    await page.locator("#n-pdf").setInputFiles({
+      name: `invoice-${label}.pdf`,
+      mimeType: "application/pdf",
+      buffer: pdfBytes(label),
+    });
+  }
   await page.getByRole("button", { name: "Prepare & register" }).click();
 }
 
@@ -344,7 +347,19 @@ describe("E1 local end to end", () => {
   });
 
   test("TC-E07 a second invoice goes default after due + 600 s grace", { timeout: 240_000 }, async () => {
-    await registerInvoiceViaUi(browser, "E07-1001", accounts[ACCT.buyer], "184500.00", 1, "e07");
+    // registered without a PDF: the document is optional
+    await registerInvoiceViaUi(browser, "E07-1001", accounts[ACCT.buyer], "184500.00", 1, null);
+    {
+      const { context, page } = await openPage(browser, accounts[ACCT.supplier]);
+      try {
+        await connectAndSignIn(page, accounts[ACCT.supplier], "supplier");
+        await page.goto(`${WEB}/supplier`, { waitUntil: "domcontentloaded" });
+        await page.getByRole("link", { name: "E07-1001" }).click();
+        await page.getByText("No document attached.", { exact: false }).waitFor({ timeout: 30_000 });
+      } finally {
+        await context.close();
+      }
+    }
     await confirmViaUi(browser, "E07-1001");
     await listViaUi(browser, "E07-1001");
     await fundViaUi(browser, "E07-1001");

@@ -12,6 +12,7 @@ import { DueCell } from "@/components/DueCell";
 import { InvoiceTable } from "@/components/InvoiceTable";
 import { MessageBlock } from "@/components/MessageBlock";
 import { PdfButton } from "@/components/PdfButton";
+import { hasDocument } from "@/lib/hashing";
 import { PAGE_SHELL, RoleGate } from "@/components/RoleGate";
 import { Btn } from "@/components/ui/Btn";
 import { Chip } from "@/components/ui/Chip";
@@ -197,7 +198,7 @@ function BuyerWorkspace() {
                 </span>
               ) : (
                 <>
-                  <PdfButton tokenId={i.tokenId} />
+                  {hasDocument(i.docHash) && <PdfButton tokenId={i.tokenId} />}
                   <Btn
                     tone="outline"
                     disabled={busy}

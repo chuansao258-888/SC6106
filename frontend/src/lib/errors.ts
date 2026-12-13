@@ -229,6 +229,10 @@ export const revertMessages: Record<string, MessagePair & { dynamic?: boolean }>
 
 /** API error codes from Tech Spec §4 (the ones the UI must explain). */
 export const apiMessages: Record<string, MessagePair> = {
+  NO_DOCUMENT: {
+    title: "No document attached",
+    detail: "The supplier registered this invoice without a PDF.",
+  },
   UEN_MISMATCH: {
     title: "UEN does not match",
     detail: "This wallet is already registered with a different UEN. Use the same UEN for every role on this wallet.",

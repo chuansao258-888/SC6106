@@ -138,6 +138,14 @@ def test_TC_A10_document_endpoint_party_matrix(client, fake_chain):
         session.commit()
     assert doc(4, sup_headers).status_code == 404
 
+    # TC-A25: an invoice registered without a document answers 404 NO_DOCUMENT.
+    with SessionLocal() as session:
+        _add_invoice(session, 5, world._a(world.sup_a), world._a(world.buy), "Registered", doc_hash="0x" + "00" * 32)
+        session.commit()
+    response = doc(5, sup_headers)
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "NO_DOCUMENT"
+
     response = client.get("/api/v1/invoices/1/document")  # JWT required
     assert response.status_code == 401
 

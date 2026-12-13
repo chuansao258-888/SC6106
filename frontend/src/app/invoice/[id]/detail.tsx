@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { GradePill } from "@/components/GradePill";
 import { MessageBlock } from "@/components/MessageBlock";
 import { PdfButton } from "@/components/PdfButton";
+import { hasDocument } from "@/lib/hashing";
 import { PAGE_SHELL } from "@/components/RoleGate";
 import { Chip } from "@/components/ui/Chip";
 import { LedgerStrip } from "@/components/ui/LedgerStrip";
@@ -179,7 +180,7 @@ export function InvoiceDetail({ id }: { id: string }) {
               value={listing?.advanceCents != null ? sgd(listing.advanceCents) : "—"}
             />
             <Meta label="Invoice key" value={header.invoiceKey} mono />
-            <Meta label="Doc hash" value={header.docHash} mono />
+            <Meta label="Doc hash" value={hasDocument(header.docHash) ? header.docHash : "—"} mono />
           </dl>
 
           {invoice?.risk && (
@@ -195,6 +196,11 @@ export function InvoiceDetail({ id }: { id: string }) {
           )}
 
           <h2 className="mb-3 mt-8 text-base">Invoice document</h2>
+          {!hasDocument(header.docHash) ? (
+            <div className="rounded-xl border border-gborder bg-gsurface p-5 text-sm text-gtext2">
+              No document attached. The supplier registered this invoice without a PDF.
+            </div>
+          ) : (
           <div className="flex items-center gap-4 rounded-xl border border-gborder bg-gsurface p-5">
             <span aria-hidden className="flex h-12 w-9 items-center justify-center rounded border border-gborder bg-gbg font-mono text-[9px] font-bold text-gerror">
               PDF
@@ -215,6 +221,7 @@ export function InvoiceDetail({ id }: { id: string }) {
               )}
             </span>
           </div>
+          )}
         </div>
 
         <aside>

@@ -365,10 +365,10 @@ Base URL `/api/v1`. JSON throughout; errors use one shape:
 | API-03 | `GET /me` | JWT | — | `{address, roles, profiles[]}` (one profile per role) | 401 |
 | API-04 | `POST /participants` | JWT admin | `{address, role, uen, name}` | profile + `uenHash` to use in `onboard`; an existing address may add a role with the same UEN | 403, 409 `PARTICIPANT_EXISTS`, `UEN_MISMATCH` |
 | API-05 | `GET /participants` | JWT admin | — | list | 403 |
-| API-06 | `POST /invoices/prepare` | JWT supplier | multipart: `pdf`, `invoiceNo`, `buyer`, `amountCents`, `issueDate`, `dueDate` | `{draftId, invoiceNoHash, invoiceKey, docHash}` | 409 `DUPLICATE_INVOICE`, 422 `INVALID_PDF`, `INVALID_FIELDS` |
+| API-06 | `POST /invoices/prepare` | JWT supplier | multipart: `pdf` (optional), `invoiceNo`, `buyer`, `amountCents`, `issueDate`, `dueDate` | `{draftId, invoiceNoHash, invoiceKey, docHash}`; `docHash` is 32 zero bytes without a PDF | 409 `DUPLICATE_INVOICE`, 422 `INVALID_PDF`, `INVALID_FIELDS` |
 | API-07 | `GET /invoices?role=&status=&page=` | JWT | — | paged list; `role` must be one of the caller's roles and is required when it holds several | 403, 422 |
 | API-08 | `GET /invoices/{tokenId}` | JWT | — | invoice + listing + risk | 404 |
-| API-09 | `GET /invoices/{tokenId}/document` | JWT party | — | `application/pdf` | 403, 404 |
+| API-09 | `GET /invoices/{tokenId}/document` | JWT party | — | `application/pdf` | 403, 404 (`NO_DOCUMENT` when registered without one) |
 | API-10 | `GET /invoices/{tokenId}/events` | public | — | timeline | 404 |
 | API-11 | `GET /listings?status=open` | JWT financier | — | marketplace with risk grade | — |
 | API-12 | `GET /metrics` | public | — | M-01, M-03, M-05, M-07, volume, default rate, indexer lag | — |
@@ -570,3 +570,5 @@ recorded in NFR-04 and in the Test Report environment section.
   `UenMismatch`, `RoleAlreadyHeld`; `AlreadyOnboarded` removed); §2.3/§2.4 `register` and `fund` refuse the same
   UEN on two sides (`SameParty`); §4 API-02/03/04/07 and sign-in carry a role list. Replaces the one-wallet-per-role
   rule of §2.2 (user decision, [plan](plans/multi-role.md)).
+- **2026-12-13**: API-06 takes the PDF as optional (zero `docHash` without one); API-09 answers 404 `NO_DOCUMENT`
+  for such invoices. The contract never checked `docHash`, so it is unchanged.

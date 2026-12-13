@@ -5,6 +5,8 @@ import { toBytes } from "viem";
 
 import {
   KEY_DOMAIN,
+  NO_DOCUMENT,
+  hasDocument,
   docHash,
   invoiceKey,
   invoiceNoHash,
@@ -53,4 +55,10 @@ test("TC-F01 invoice number variants of TC-A02 normalise to INV123", () => {
     assert.equal(normalizeInvoiceNo(variant), "INV123", `normalize("${variant}")`);
     assert.equal(invoiceNoHash(variant), invoiceNoHash("INV123"), `hash("${variant}")`);
   }
+});
+
+test("TC-F01 an all-zero docHash means no document", () => {
+  assert.equal(hasDocument(NO_DOCUMENT), false);
+  assert.equal(hasDocument(null), false);
+  assert.equal(hasDocument(docHash(new TextEncoder().encode("%PDF-1.4 test"))), true);
 });

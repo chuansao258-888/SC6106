@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from app import hashing
 from app.db import SessionLocal
-from app.models import DuplicateAttempt, InvoiceDraft
+from app.models import DuplicateAttempt, InvoiceDocument, InvoiceDraft
 from tests.conftest import sign_in_as_role
 
 PDF = b"%PDF-1.4\n% test invoice\n"
@@ -197,3 +197,17 @@ def test_TC_A03_supplier_role_required(client, fake_chain):
     _, headers = sign_in_as_role(client, "buyer")
     response = _prepare(client, headers, buyer=Account.create().address)
     assert response.status_code == 403
+
+
+def test_TC_A25_prepare_without_a_document_uses_a_zero_doc_hash(client, fake_chain):
+    supplier, headers = sign_in_as_role(client, "supplier")
+    buyer = Account.create().address
+    fake_chain.active.add((buyer.lower(), 2))
+    fake_chain.uen_hashes[supplier.address.lower()] = hashing.uen_hash("SUPPLIER-UEN")
+    fake_chain.uen_hashes[buyer.lower()] = hashing.uen_hash("BUYER-UEN")
+
+    response = client.post("/api/v1/invoices/prepare", headers=headers, data=_form(buyer=buyer))
+    assert response.status_code == 200, response.text
+    assert response.json()["docHash"] == "0x" + "00" * 32
+    with SessionLocal() as session:
+        assert session.execute(select(InvoiceDocument)).scalars().all() == []
