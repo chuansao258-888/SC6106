@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { ConnectWallet } from "@/components/ConnectWallet";
+import { HeaderNav } from "@/components/HeaderNav";
 
 export function SiteHeader() {
   return (
@@ -10,17 +11,12 @@ export function SiteHeader() {
           <span className="font-display text-lg font-bold tracking-[-0.03em] text-gtext">
             Invoice<span className="text-ggreen">Chain</span>
           </span>
-          <span className="hidden text-[11px] uppercase tracking-[0.08em] text-gneutral sm:inline">
+          <span className="hidden text-[11px] uppercase tracking-[0.08em] text-gneutral lg:inline">
             shared receivables registry
           </span>
         </Link>
         <nav className="ml-auto flex items-center gap-1">
-          <Link
-            href="/metrics"
-            className="inline-flex h-9 items-center rounded-full px-3 text-sm text-gtext2 transition-colors hover:bg-galt hover:text-gtext no-underline"
-          >
-            Metrics
-          </Link>
+          <HeaderNav />
           <ConnectWallet />
         </nav>
       </div>
