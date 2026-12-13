@@ -1,6 +1,6 @@
 # Multi-role participants and the same-party guard
 
-Status: IN REVIEW (2026-12-13)
+Status: DONE (2026-12-13)
 
 One wallet may hold several business roles (supplier, buyer, financier), and no
 invoice may have the same company on two of its sides. Admin stays a separate
@@ -86,3 +86,7 @@ Per-role suspension; a role switcher; letting admin hold business roles; Sepolia
 ## 6. Change Log
 
 - **2026-12-13**: Plan created.
+- **2026-12-13**: All phases merged on `feat/multi-role` (`34b94a7` contracts, `df2fed3` backend, `a44ea13`
+  frontend, `3419ecc` tests). Contracts 46 passing, coverage 100 %; backend 87 passed; frontend 31 passed;
+  e2e 13/13; scenarios 10/10; lifecycle gas 601,902 (< 610k). Found and fixed on the way: BUG-10 (token
+  set after a page's first query) and BUG-11 (text-only reverts).

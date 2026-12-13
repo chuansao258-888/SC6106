@@ -52,13 +52,13 @@ locally (latest at `126d2bb`); the deployed (Sepolia + Render) runs and user tes
 
 | Suite | Cases planned | Run | Passed | Failed | Coverage (line / branch) |
 |---|---|---|---|---|---|
-| Contracts (TC-C) | 32 | 32 | 32 | 0 | 100 % lines and statements / branch not reported by Hardhat 3 |
-| Backend (TC-A) | 19 | 19 | 19 | 0 | not measured |
-| End-to-end (TC-E) | 8 | 8 local, 0 deployed | 8 | 0 | — |
-| Scenarios (TC-S) | 8 | 8 local, 0 Sepolia | 8 | 0 | — |
+| Contracts (TC-C) | 36 | 36 | 36 | 0 | 100 % lines and statements / branch not reported by Hardhat 3 |
+| Backend (TC-A) | 24 | 24 | 24 | 0 | not measured |
+| End-to-end (TC-E) | 9 | 9 local, 0 deployed | 9 | 0 | — |
+| Scenarios (TC-S) | 10 | 10 local, 0 Sepolia | 10 | 0 | — |
 | User testing (TC-U) | 1 study | 0 | — | — | — |
 | Frontend UI (TC-UI) | 5 | 5 | 5 | 0 | — |
-| Frontend logic (TC-F) | 4 | 4 | 4 | 0 | — |
+| Frontend logic (TC-F) | 5 | 5 | 5 | 0 | — |
 
 Verdict: every local case passes. Not signed off: exit criterion 4 needs the Sepolia run, and the deployed
 TC-E runs and user testing are still open.
@@ -75,7 +75,7 @@ Tool: Hardhat 3 node:test + viem (TypeScript) and Solidity tests for fuzz/invari
 | TC-C02 | MockStablecoin | Faucet available again after 24 h (time travel) | FR-19 | **PASS** (`6133e35`, local, 2026-12-13) |
 | TC-C03 | ParticipantRegistry | Admin onboards each role; event emitted | FR-02 | **PASS** (`6133e35`, local, 2026-12-13) |
 | TC-C04 | ParticipantRegistry | Non-admin onboard reverts | FR-02, SR-01 | **PASS** (`6133e35`, local, 2026-12-13) |
-| TC-C05 | ParticipantRegistry | Double onboard / same UEN+role reverts | FR-02 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C05 | ParticipantRegistry | Repeated role (`RoleAlreadyHeld`), a different UEN for the wallet (`UenMismatch`) and a taken UEN+role pair revert | FR-02 | **PASS** (`34b94a7`, local, 2026-12-13) |
 | TC-C06 | ParticipantRegistry | Suspended participant fails `isActive` | FR-03 | **PASS** (`6133e35`, local, 2026-12-13) |
 | TC-C07 | InvoiceRegistry | Register mints to supplier with correct stored fields and key | FR-05 | **PASS** (`6133e35`, local, 2026-12-13) |
 | TC-C08 | InvoiceRegistry | Key is computed from registry UEN hashes, and matches `backend/app/hashing.py` for a fixed vector | SR-10, TH-04 | **PASS** (`6133e35`, local, 2026-12-13) |
@@ -103,6 +103,10 @@ Tool: Hardhat 3 node:test + viem (TypeScript) and Solidity tests for fuzz/invari
 | TC-C30 | FinancingPool | **Fuzz**: for all F, advanceBps, feeBps within bounds, shares sum to F and none is negative | TH-08 | **PASS** (`6133e35`, local, 2026-12-13) |
 | TC-C31 | System | **Invariant**: a key with a Financed / Repaid / Defaulted token is never free | M-01 | **PASS** (`6133e35`, local, 2026-12-13) |
 | TC-C32 | System | Full lifecycle integration: onboard → register → confirm → list → fund → repay | FR-02–FR-12 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C33 | ParticipantRegistry | One wallet gains a second and third role under its UEN; `rolesOf` shows all three; one event per role | FR-02 | **PASS** (`34b94a7`, local, 2026-12-13) |
+| TC-C34 | ParticipantRegistry | `isActive` per role; suspending the wallet stops every role, reactivating restores all | FR-03 | **PASS** (`34b94a7`, local, 2026-12-13) |
+| TC-C35 | InvoiceRegistry | `register` with supplier and buyer sharing a UEN reverts `SameParty` | FR-05 | **PASS** (`34b94a7`, local, 2026-12-13) |
+| TC-C36 | FinancingPool | `fund` by a financier sharing the supplier's or the buyer's UEN reverts `SameParty` | FR-11 | **PASS** (`34b94a7`, local, 2026-12-13) |
 
 ---
 
@@ -110,20 +114,22 @@ Tool: Hardhat 3 node:test + viem (TypeScript) and Solidity tests for fuzz/invari
 
 ### 4.1 Gas (NFR-01, M-05)
 
-Measured with `npx hardhat test nodejs --build-profile production --gas-stats` (optimizer on, 200 runs — the
-profile a deployment uses) at `6133e35` on the local simulated network, 2026-12-13. USD cost is left for the
+Measured with `npx hardhat test --build-profile production --gas-stats` (optimizer on, 200 runs — the
+profile a deployment uses) at `34b94a7` on the local simulated network, 2026-12-13. The averages mix every test
+call, so the lifecycle total is taken from one real TC-S01 run with the production build instead (593,217 before
+the same-party guard, 601,902 after; the guard reads three UENs in `fund`). USD cost is left for the
 Sepolia run, where a real gas price applies. The default profile (optimizer off) gives a lifecycle of 624,616
 on averages, above the target; deployments must use the production profile.
 
 | Transaction | Target | Min | Avg | Max | USD @ — gwei, ETH $— (date) |
 |---|---|---|---|---|---|
-| onboard | — | 94,711 | 94,718 | 94,723 | NOT RUN |
-| register | ≤ 250k | 213,605 | 225,331 | 230,705 | NOT RUN |
-| confirm | — | 36,181 | 36,181 | 36,181 | NOT RUN |
-| list | — | 78,681 | 78,681 | 78,681 | NOT RUN |
-| fund | ≤ 200k | 154,094 | 155,663 | 164,985 | NOT RUN |
-| repay | ≤ 150k | 93,556 | 95,321 | 102,381 | NOT RUN |
-| **Lifecycle total** | < 600k | | 591,177 (PASS, 1.5 % headroom) | | NOT RUN |
+| onboard | — | 57,295 | 93,794 | 94,505 | NOT RUN |
+| register | ≤ 250k | 213,410 | 226,301 | 231,410 | NOT RUN |
+| confirm | — | 36,257 | 36,257 | 36,257 | NOT RUN |
+| list | — | 78,757 | 78,757 | 78,757 | NOT RUN |
+| fund | ≤ 200k | 128,922 | 159,867 | 174,322 | NOT RUN |
+| repay | ≤ 150k | 93,556 | 102,741 | 125,638 | NOT RUN |
+| **Lifecycle total** (TC-S01 path) | < 610k | | 601,902 (PASS, 1.3 % headroom) | | NOT RUN |
 
 ### 4.2 Service performance
 
@@ -196,13 +202,19 @@ In the four protocol contracts: 0 High, 0 Medium, 3 Low (`reentrancy-events`), 1
 | TC-A17 | Indexer against a Hardhat node: register → confirm → list → fund → repay projected with receipt gas; a new indexer resumes from `last_block` without duplicates | FR-15, M-05 | **PASS** (`ca1a703`, local, 2026-12-13) |
 | TC-A18 | Risk score: each rule alone moves the score by its amount; grades at 80/79/60/59; limited-history flag | FR-17 | **PASS** (`ca1a703`, local, 2026-12-13) |
 | TC-A19 | List, detail and marketplace endpoints scope rows by role; role `none` → 403 | FR-16, API-07/11 | **PASS** (`ca1a703`, local, 2026-12-13) |
+| TC-A20 | Sign-in returns the role list: business roles in a fixed order, `admin` alone, `none` for nobody; a token without `roles` → 401 | FR-01, API-02 | **PASS** (`df2fed3`, local, 2026-12-13) |
+| TC-A21 | `POST /participants` adds a second role with the same UEN; a different UEN → 409 `UEN_MISMATCH`; a repeated role → 409 | FR-02, API-04 | **PASS** (`df2fed3`, local, 2026-12-13) |
+| TC-A22 | A wallet with two roles lists invoices as each; a role it does not hold → 403 | FR-16, API-07 | **PASS** (`df2fed3`, local, 2026-12-13) |
+| TC-A23 | Indexer: two `ParticipantOnboarded` for one address → two rows; `ParticipantStatusChanged` updates both | FR-15 | **PASS** (`df2fed3`, local, 2026-12-13) |
+| TC-A24 | Migration `0003_multi_role` upgrades, downgrades and upgrades again | — | **PASS** (`df2fed3`, local, 2026-12-13) |
 
-Backend suite: `uv run pytest -q` → `81 passed` (`126d2bb`, local Postgres 17, 2026-12-13; 80 at `ca1a703`).
+Backend suite: `uv run pytest -q` → `87 passed` (`df2fed3`, local Postgres 17, 2026-12-13; 81 at `126d2bb`).
 
 ### 6.2 End-to-end (deployed: Render + Sepolia + MetaMask)
 
 Local run: `npm test` in `e2e/` against a fresh Hardhat node, API and production web build, 600 s grace
-period, headless Chromium with the injected wallet. 12 tests (TC-E01–E08, TC-F03 ×3, TC-F04), `12 pass, 0 fail`,
+period, headless Chromium with the injected wallet. 13 tests (TC-E01–E09, TC-F03 ×3, TC-F04), `13 pass, 0 fail`
+at `3419ecc`; before TC-E09 existed, 12 tests passed
 207 s, twice in a row on 2026-12-13. Screenshots land in `e2e/artifacts/` (gitignored). The deployed run with
 MetaMask is NOT RUN.
 
@@ -216,6 +228,7 @@ MetaMask is NOT RUN.
 | TC-E06 | Buyer repays; split received | Tx hash, balances | local **PASS** (`126d2bb`, local, 2026-12-13): financier +16,974,000, supplier +1,476,000 cents; deployed NOT RUN |
 | TC-E07 | Default after grace (short-grace deployment) | Tx hash | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
 | TC-E08 | Admin pause; register blocked, repay works | Tx hashes | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
+| TC-E09 | One wallet onboarded as supplier, buyer and financier from `/admin`; three open tabs; an invoice to itself is refused (`SameParty`) | Screenshots | local **PASS** (`3419ecc`, local, 2026-12-13); deployed NOT RUN |
 
 ### 6.3 Frontend UI baseline
 
@@ -239,8 +252,9 @@ at 1440×1000.
 | TC-F02 | Every custom error in the four ABIs has a plain-English message; unknown errors still produce text | UR-02 | **PASS** (`0dde52a`, local, 2026-12-13) |
 | TC-F03 | Pages render empty and populated states at 1440 px and 768 px (headless); unit part: term, date and receipt helpers | FR-16, NFR-05 | **PASS**: unit part (`0dde52a`), browser part at 1440 and 768 px, empty and populated (`126d2bb`, local, 2026-12-13) |
 | TC-F04 | `/`: connect → sign in → role in the menu → faucet → cooldown on the second click | FR-01, FR-19 | **PASS** (`126d2bb`, local, 2026-12-13) |
+| TC-F05 | Role lists: parsing keeps admin alone and orders business roles; which dashboards each role set opens; new error messages, including a revert reported only as text | FR-01, FR-16, UR-02 | **PASS** (`a44ea13`, local, 2026-12-13) |
 
-Frontend unit suite: `npm test` → 26 passed (`126d2bb`, local, 2026-12-13).
+Frontend unit suite: `npm test` → 31 passed (`a44ea13`, local, 2026-12-13).
 
 ---
 
@@ -248,8 +262,8 @@ Frontend unit suite: `npm test` → 26 passed (`126d2bb`, local, 2026-12-13).
 
 ### 7.1 Scenarios (scripted, repeatable on Sepolia)
 
-`npx hardhat run scripts/scenarios.ts` in `contracts/`, Hardhat's in-process chain, 600 s grace period, run twice
-on 2026-12-13 with identical results. The same script runs against a node with `--network localhost`; the Sepolia
+`npx hardhat run scripts/scenarios.ts` in `contracts/`, Hardhat's in-process chain, 600 s grace period. TC-S01–S08
+ran twice on 2026-12-13 with identical results; with TC-S09/S10 the suite ran twice more at `3419ecc` (10/10 PASS). The same script runs against a node with `--network localhost`; the Sepolia
 run is NOT RUN. The script's default-profile gas for the TC-S01 lifecycle is 619,828; M-05 uses the production
 build in §4.1.
 
@@ -263,6 +277,8 @@ build in §4.1.
 | TC-S06 | Fund by an address that is not a financier | Revert `NotActive` | `NotActive` | **PASS** |
 | TC-S07 | Default after due + grace | Defaulted; buyer count +1 | Defaulted; count 0 → 1 | **PASS** |
 | TC-S08 | System paused | Register/list/fund revert; repay succeeds | `EnforcedPause` ×3; repay succeeded; unpause resumes | **PASS** |
+| TC-S09 | The supplier's wallet also becomes a buyer (same UEN) and registers an invoice to itself | `SameParty` | `SameParty` | **PASS** |
+| TC-S10 | The same wallet also becomes a financier (three roles) and funds its own listing | roles = all three; `SameParty` | `0b1110`; `SameParty` | **PASS** |
 
 ### 7.2 Metrics (PRD §2.1)
 
@@ -272,7 +288,7 @@ build in §4.1.
 | M-02 unconfirmed invoices fundable | — | 0 % | 0 % (TC-S05) | **PASS** |
 | M-03 registration → funds | days–weeks (E6) | < 10 min | 4 s between the register and fund blocks (TC-S01, local chain) | **PASS** (local; Sepolia NOT RUN) |
 | M-04 verification contacts | ≥ 1 (E6) | 0 | TBD (process comparison) | — |
-| M-05 lifecycle gas | — | < 600k | 591,177 (production build, §4.1) | **PASS** |
+| M-05 lifecycle gas | — | < 610k | 601,902 (production build, TC-S01 path, §4.1) | **PASS** |
 | M-06 SUS | — | ≥ 70 | TBD | — |
 | M-07 transitions with events | — | 100 % | 5 / 5 (TC-S01) | **PASS** |
 
@@ -294,13 +310,13 @@ rate per task, the time per task, the SUS mean and SD, notable quotes, and the c
 | Requirement | Design | Tests | Result |
 |---|---|---|---|
 | FR-01 wallet sign-in | Tech Spec §4 API-01/02, §5.1 | TC-A05–A07, TC-E01 | **PASS** (local) |
-| FR-02/03 onboarding | §2.2 | TC-C03–C06, TC-E02 | **PASS** (local) |
+| FR-02/03 onboarding | §2.2 | TC-C03–C06, TC-C33, TC-C34, TC-A21, TC-E02, TC-E09 | **PASS** (local) |
 | FR-04 prepare | §3, API-06, §5.2 | TC-A02, TC-A03, TC-A04 | **PASS** (local) |
-| FR-05 register | §2.3 | TC-C07–C10, TC-E03 | **PASS** (local) |
+| FR-05 register | §2.3 | TC-C07–C10, TC-C35, TC-S09, TC-E03, TC-E09 | **PASS** (local) |
 | FR-06/07 confirm / reject | §2.3 | TC-C11, TC-C14, TC-E04 | **PASS** (local) |
 | FR-08 cancel | §2.3 | TC-C14, TC-C15 | **PASS** (local) |
 | FR-09/10 list / delist | §2.4 | TC-C17, TC-C18 | **PASS** (local) |
-| FR-11 fund | §2.4, §5.3 | TC-C19–C22, TC-E05 | **PASS** (local) |
+| FR-11 fund | §2.4, §5.3 | TC-C19–C22, TC-C36, TC-S10, TC-E05 | **PASS** (local) |
 | FR-12 repay | §2.4 | TC-C23, TC-C24, TC-E06 | **PASS** (local) |
 | FR-13 default | §2.4 | TC-C26–C28, TC-E07 | **PASS** (local) |
 | FR-14 pause | §2.4, §2.6 | TC-C16, TC-C29, TC-E08 | **PASS** (local) |
@@ -327,6 +343,9 @@ rate per task, the time per task, the SUS mean and SD, notable quotes, and the c
 | BUG-06 | S3 | TC-E01 | Faucet card rendered wallet state during hydration (React #418) when the wallet reconnected early | Fixed | `f6ae47b` |
 | BUG-07 | S4 | TC-E01 | Session expiry timer fired at once for a JWT TTL beyond 24.8 days (`setTimeout` int32 overflow); the default TTL is 60 min | Fixed | `f6ae47b` |
 | BUG-08 | S4 | TC-E06 review | Invoice timeline listed the NFT `Transfer` and generic status-change events next to the lifecycle steps | Fixed | `f6ae47b` |
+| BUG-09 | S3 | Manual run | After an account switch two MetaMask connectors were connected (EIP-6963 discovery), so Disconnect left the wallet connected | Fixed | `ee87f08` |
+| BUG-10 | S2 | TC-F03 / TC-E02 | After a reload a dashboard's first query could go out before the session token was set (401) | Fixed | `a44ea13` |
+| BUG-11 | S3 | TC-E09 | A revert the node reported only as text showed the raw message instead of the plain one | Fixed | `a44ea13` |
 
 ### 9.2 Known limitations (design-level, from PRD §8 and Tech Spec §8)
 
@@ -356,3 +375,5 @@ Not signed off. To be completed after P4 against the exit criteria in §1.3, wit
   during those runs; traceability matrix updated. Deployed and Sepolia cells stay `NOT RUN`.
 - **2026-12-13**: After the UI copy cleanup at `bfe97fa` the local end-to-end suite was re-run: `12 pass, 0 fail`;
   frontend unit suite 26 passed. No result cell changed.
+- **2026-12-13**: Multi-role wallets and the same-party guard: TC-C05 reworded, TC-C33–C36, TC-A20–A24, TC-E09,
+  TC-F05, TC-S09/S10 added and run; gas re-measured (M-05 target < 610k, user decision); BUG-09–BUG-11.
