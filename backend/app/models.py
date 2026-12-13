@@ -16,6 +16,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -25,13 +26,43 @@ class Base(DeclarativeBase):
     pass
 
 
+ZERO_HASH = "0x" + "00" * 32
+
+
+class Profile(Base):
+    """Who a wallet is, set by the verification endpoint and confirmed by ParticipantVerified."""
+
+    __tablename__ = "profiles"
+
+    address: Mapped[str] = mapped_column(Text, primary_key=True)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    # the indexer can create a row from the chain event alone, before any API call.
+    name: Mapped[str | None] = mapped_column(Text)
+    uen: Mapped[str | None] = mapped_column(Text)
+    uen_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    tx_hash: Mapped[str | None] = mapped_column(Text)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 class Participant(Base):
     __tablename__ = "participants"
-    __table_args__ = (UniqueConstraint("uen_hash", "role", name="uq_participants_uen_role"),)
+    # Individuals share the zero hash, so only company hashes are unique per role.
+    __table_args__ = (
+        Index(
+            "uq_participants_uen_role",
+            "uen_hash",
+            "role",
+            unique=True,
+            postgresql_where=text(f"uen_hash <> '{ZERO_HASH}'"),
+        ),
+    )
 
     address: Mapped[str] = mapped_column(Text, primary_key=True)
     role: Mapped[str] = mapped_column(Text, primary_key=True)
-    # scripted onboarding reaches the chain without a profile row, so the indexer
+    # a wallet can reach the chain without an API profile, so the indexer
     # can create participants with no uen/name.
     uen: Mapped[str | None] = mapped_column(Text)
     uen_hash: Mapped[str] = mapped_column(Text, nullable=False)

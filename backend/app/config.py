@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import field_validator
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     confirmations: int = 3
     indexer_poll_seconds: float = 10.0
     indexer_batch_blocks: int = 2000
+    # SecretStr keeps the key out of repr(); empty disables the verification endpoint.
+    verifier_private_key: SecretStr = SecretStr("")
 
     @field_validator("database_url")
     @classmethod

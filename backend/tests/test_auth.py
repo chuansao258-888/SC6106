@@ -173,14 +173,6 @@ def _token_for_role(role: str) -> str:
 def test_TC_A08_admin_endpoints_forbid_other_roles(client, role):
     headers = bearer(_token_for_role(role))
     assert client.get("/api/v1/participants", headers=headers).status_code == 403
-    assert (
-        client.post(
-            "/api/v1/participants",
-            headers=headers,
-            json={"address": "0x" + "11" * 20, "role": "supplier", "uen": "X1", "name": "n"},
-        ).status_code
-        == 403
-    )
 
 
 def test_TC_A08_missing_or_invalid_token_is_401(client):
@@ -212,3 +204,82 @@ def test_TC_A08_admin_token_passes(client, account, fake_chain):
     fake_chain.admins.add(account.address.lower())
     token = sign_in(client, account).json()["token"]
     assert client.get("/api/v1/participants", headers=bearer(token)).status_code == 200
+
+
+def test_SS_B03_me_before_and_after_verification(client, account, fake_writer):
+    token = sign_in(client, account).json()["token"]
+    before = client.get("/api/v1/me", headers=bearer(token)).json()
+    assert before["verified"] is False
+    assert before["profile"] is None
+    assert before["roles"] == ["none"]
+    assert before["profiles"] == []
+
+    verified = client.post(
+        "/api/v1/verification",
+        headers=bearer(token),
+        json={"kind": "company", "name": "Acme Pte Ltd", "uen": "201912345a"},
+    )
+    assert verified.status_code == 200
+    after = client.get("/api/v1/me", headers=bearer(token)).json()
+    assert after["verified"] is True
+    assert after["profile"] == {
+        "kind": "company",
+        "name": "Acme Pte Ltd",
+        "uen": "201912345A",
+        "uenHash": verified.json()["uenHash"],
+    }
+    assert after["roles"] == ["none"]  # roles only appear once the wallet adds one
+
+
+def test_SS_B03_me_for_individual_has_no_uen(client, account):
+    token = sign_in(client, account).json()["token"]
+    client.post("/api/v1/verification", headers=bearer(token), json={"kind": "individual", "name": "Tan"})
+    me = client.get("/api/v1/me", headers=bearer(token)).json()
+    assert me["verified"] is True
+    assert me["profile"] == {"kind": "individual", "name": "Tan", "uen": None, "uenHash": "0x" + "00" * 32}
+
+
+def test_SS_B04_refresh_returns_roles_added_since_sign_in(client, account):
+    signed_in = sign_in(client, account).json()
+    assert signed_in["roles"] == ["none"]
+    _add_participant(account.address, "supplier")
+    _add_participant(account.address, "financier")
+
+    response = client.post("/api/v1/auth/refresh", headers=bearer(signed_in["token"]))
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body) == set(signed_in)
+    assert body["address"] == account.address.lower()
+    assert body["roles"] == ["supplier", "financier"]
+    assert body["role"] == "supplier"
+    payload = _decode(body["token"])
+    assert payload["roles"] == ["supplier", "financier"]
+    assert payload["sub"] == account.address.lower()
+    assert payload["exp"] - payload["iat"] == settings.jwt_ttl_minutes * 60
+    me = client.get("/api/v1/me", headers=bearer(body["token"]))
+    assert me.json()["roles"] == ["supplier", "financier"]
+
+
+def test_SS_B04_refresh_reflects_admin_and_suspension(client, account, fake_chain):
+    _add_participant(account.address, "buyer", active=True)
+    token = sign_in(client, account).json()["token"]
+    with SessionLocal() as db:
+        db.query(Participant).filter(Participant.address == account.address.lower()).update({"active": False})
+        db.commit()
+    assert client.post("/api/v1/auth/refresh", headers=bearer(token)).json()["roles"] == ["none"]
+    fake_chain.admins.add(account.address.lower())
+    assert client.post("/api/v1/auth/refresh", headers=bearer(token)).json()["roles"] == ["admin"]
+
+
+def test_SS_B04_refresh_rejects_missing_invalid_and_expired_tokens(client):
+    assert client.post("/api/v1/auth/refresh").status_code == 401
+    assert client.post("/api/v1/auth/refresh", headers=bearer("not-a-jwt")).status_code == 401
+    expired = jwt.encode(
+        {"sub": "0x" + "00" * 20, "role": "supplier", "roles": ["supplier"],
+         "iat": datetime.now(UTC) - timedelta(hours=2), "exp": datetime.now(UTC) - timedelta(hours=1)},
+        settings.jwt_secret,
+        algorithm="HS256",
+    )
+    response = client.post("/api/v1/auth/refresh", headers=bearer(expired))
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "UNAUTHENTICATED"

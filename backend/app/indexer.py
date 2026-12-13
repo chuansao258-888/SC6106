@@ -15,7 +15,7 @@ from typing import Any
 
 from eth_abi import decode as abi_decode
 from eth_utils import keccak
-from sqlalchemy import delete, select, update
+from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, sessionmaker
 from web3 import Web3
@@ -23,12 +23,14 @@ from web3 import Web3
 from app.config import Settings, get_settings
 from app.db import SessionLocal
 from app.models import (
+    ZERO_HASH,
     ChainEvent,
     IndexerState,
     Invoice,
     InvoiceDraft,
     Listing,
     Participant,
+    Profile,
 )
 
 logger = logging.getLogger(__name__)
@@ -206,7 +208,9 @@ class Indexer:
 
     def _project(self, session: Session, contract: str, name: str, args: dict[str, Any], block_time: datetime) -> None:
         if contract == "ParticipantRegistry":
-            if name == "ParticipantOnboarded":
+            if name == "ParticipantVerified":
+                self._project_verified(session, args, block_time)
+            elif name == "ParticipantOnboarded":
                 self._project_onboarded(session, args, block_time)
             elif name == "ParticipantStatusChanged":
                 session.execute(
@@ -277,19 +281,51 @@ class Indexer:
                     update(Listing).where(Listing.token_id == token_id).values(repaid_at=block_time)
                 )
 
+    def _project_verified(self, session: Session, args: dict[str, Any], block_time: datetime) -> None:
+        address = str(args["account"]).lower()
+        uen_hash = "0x" + bytes(args["uenHash"]).hex()
+        kind = "individual" if uen_hash == ZERO_HASH else "company"
+        session.execute(
+            pg_insert(Profile)
+            .values(address=address, kind=kind, uen_hash=uen_hash, uen=None, name=None, verified_at=block_time)
+            .on_conflict_do_update(
+                index_elements=["address"],
+                set_={
+                    "kind": kind,
+                    "verified_at": block_time,
+                    # the API row's UEN text only stays if it still matches the verified hash.
+                    "uen": case((Profile.uen_hash == uen_hash, Profile.uen), else_=None),
+                    "uen_hash": uen_hash,
+                },
+            )
+        )
+
     def _project_onboarded(self, session: Session, args: dict[str, Any], block_time: datetime) -> None:
         role = ROLE_NAMES.get(int(args["role"]))
         if role is None:
             return
         address = str(args["account"]).lower()
         uen_hash = "0x" + bytes(args["uenHash"]).hex()
+        # core upserts bypass the identity map, so force a fresh read.
+        profile = session.execute(
+            select(Profile).where(Profile.address == address).execution_options(populate_existing=True)
+        ).scalar_one_or_none()
+        name = profile.name if profile is not None else None
+        uen = profile.uen if profile is not None and profile.uen_hash == uen_hash else None
+        insert = pg_insert(Participant).values(
+            address=address, role=role, uen_hash=uen_hash, uen=uen, name=name, active=True, onboarded_at=block_time
+        )
         session.execute(
-            pg_insert(Participant)
-            .values(address=address, role=role, uen_hash=uen_hash, uen=None, name=None, active=True, onboarded_at=block_time)
-            .on_conflict_do_update(
+            insert.on_conflict_do_update(
                 index_elements=["address", "role"],
-                # keep any uen/name an admin profile already stored.
-                set_={"active": True, "onboarded_at": block_time, "uen_hash": uen_hash},
+                # keep a name/uen already stored on the row; only fill gaps from the profile.
+                set_={
+                    "active": True,
+                    "onboarded_at": block_time,
+                    "uen_hash": uen_hash,
+                    "uen": func.coalesce(Participant.uen, insert.excluded.uen),
+                    "name": func.coalesce(Participant.name, insert.excluded.name),
+                },
             )
         )
 

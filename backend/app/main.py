@@ -13,6 +13,7 @@ from app.invoices import router as invoices_router
 from app.listings import router as listings_router
 from app.metrics import router as metrics_router
 from app.participants import router as participants_router
+from app.verification import router as verification_router
 
 settings = get_settings()
 
@@ -45,6 +46,7 @@ app.add_middleware(
 register_error_handlers(app)
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(participants_router, prefix="/api/v1")
+app.include_router(verification_router, prefix="/api/v1")
 app.include_router(invoices_router, prefix="/api/v1")
 app.include_router(listings_router, prefix="/api/v1")
 app.include_router(metrics_router, prefix="/api/v1")

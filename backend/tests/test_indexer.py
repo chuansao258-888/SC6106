@@ -1,6 +1,8 @@
 import json
+import sys
 from datetime import UTC, datetime
 
+import pytest
 from eth_abi import encode as abi_encode
 from eth_account import Account
 from eth_utils import keccak
@@ -17,6 +19,7 @@ from app.models import (
     InvoiceDraft,
     Listing,
     Participant,
+    Profile,
 )
 
 BASE_TS = 1_735_700_000
@@ -273,3 +276,112 @@ def test_TC_A09_status_only_changes_without_invoice_row_do_not_crash(client, fak
     with SessionLocal() as session:
         assert session.get(Invoice, 999) is None
         assert session.execute(select(ChainEvent)).scalars().all()
+
+
+@pytest.fixture
+def registry_abi(tmp_path, monkeypatch):
+    """ABI dir that is guaranteed to carry ParticipantVerified, whichever ABI export is checked in."""
+    for source in ABI_DIR.glob("*.json"):
+        (tmp_path / source.name).write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+    path = tmp_path / "ParticipantRegistry.json"
+    abi = json.loads(path.read_text(encoding="utf-8"))
+    if not any(e.get("type") == "event" and e["name"] == "ParticipantVerified" for e in abi):
+        abi.append(
+            {
+                "type": "event",
+                "name": "ParticipantVerified",
+                "anonymous": False,
+                "inputs": [
+                    {"name": "account", "type": "address", "indexed": True, "internalType": "address"},
+                    {"name": "uenHash", "type": "bytes32", "indexed": False, "internalType": "bytes32"},
+                ],
+            }
+        )
+        path.write_text(json.dumps(abi), encoding="utf-8")
+    monkeypatch.setattr("app.indexer.ABI_DIR", tmp_path)
+    monkeypatch.setattr(sys.modules[__name__], "ABI_DIR", tmp_path)
+
+
+def _index(logs, head, receipts):
+    Indexer(settings=make_settings(), session_factory=SessionLocal, w3=FakeW3(logs, head=head, receipts=receipts)).run_once()
+
+
+def test_SS_B05_verified_then_two_roles_carry_profile_name_and_uen(client, registry_abi):
+    wallet = "0x" + "cd" * 20
+    uen_hash = hashing.uen_hash("201912345A")
+    with SessionLocal() as session:
+        session.add(Profile(address=wallet, kind="company", name="Acme Pte Ltd", uen="201912345A",
+                            uen_hash="0x" + uen_hash.hex()))
+        session.commit()
+    tx1, tx2, tx3 = (bytes([i]) * 32 for i in (21, 22, 23))
+    logs = [
+        make_log("ParticipantRegistry", "ParticipantVerified", block=1, log_index=0, tx=tx1,
+                 account=wallet, uenHash=uen_hash),
+        make_log("ParticipantRegistry", "ParticipantOnboarded", block=2, log_index=0, tx=tx2,
+                 account=wallet, role=1, uenHash=uen_hash),
+        make_log("ParticipantRegistry", "ParticipantOnboarded", block=3, log_index=0, tx=tx3,
+                 account=wallet, role=2, uenHash=uen_hash),
+    ]
+    _index(logs, 3, {tx1: 1, tx2: 2, tx3: 3})
+    with SessionLocal() as session:
+        profile = session.get(Profile, wallet)
+        assert profile.verified_at == datetime.fromtimestamp(BASE_TS + 12, UTC)
+        assert (profile.kind, profile.name, profile.uen) == ("company", "Acme Pte Ltd", "201912345A")
+        rows = session.execute(select(Participant).where(Participant.address == wallet)).scalars().all()
+        assert {r.role: (r.name, r.uen, r.active, r.uen_hash) for r in rows} == {
+            "supplier": ("Acme Pte Ltd", "201912345A", True, "0x" + uen_hash.hex()),
+            "buyer": ("Acme Pte Ltd", "201912345A", True, "0x" + uen_hash.hex()),
+        }
+
+
+def test_SS_B05_verified_without_api_row_creates_minimal_profile(client, registry_abi):
+    company, person = "0x" + "c1" * 20, "0x" + "c2" * 20
+    uen_hash = hashing.uen_hash("T09LL0001B")
+    tx = bytes([31]) * 32
+    logs = [
+        make_log("ParticipantRegistry", "ParticipantVerified", block=1, log_index=0, tx=tx,
+                 account=company, uenHash=uen_hash),
+        make_log("ParticipantRegistry", "ParticipantVerified", block=1, log_index=1, tx=tx,
+                 account=person, uenHash=b"\x00" * 32),
+    ]
+    _index(logs, 1, {tx: 1})
+    with SessionLocal() as session:
+        c = session.get(Profile, company)
+        assert (c.kind, c.name, c.uen, c.uen_hash) == ("company", None, None, "0x" + uen_hash.hex())
+        assert c.verified_at is not None
+        p = session.get(Profile, person)
+        assert (p.kind, p.uen_hash) == ("individual", "0x" + "00" * 32)
+
+
+def test_SS_B05_individual_financiers_can_share_the_zero_hash(client, registry_abi):
+    a, b = "0x" + "d1" * 20, "0x" + "d2" * 20
+    tx = bytes([41]) * 32
+    logs = [
+        make_log("ParticipantRegistry", "ParticipantVerified", block=1, log_index=0, tx=tx, account=a, uenHash=b"\x00" * 32),
+        make_log("ParticipantRegistry", "ParticipantOnboarded", block=1, log_index=1, tx=tx, account=a, role=3, uenHash=b"\x00" * 32),
+        make_log("ParticipantRegistry", "ParticipantOnboarded", block=1, log_index=2, tx=tx, account=b, role=3, uenHash=b"\x00" * 32),
+    ]
+    _index(logs, 1, {tx: 1})
+    with SessionLocal() as session:
+        rows = session.execute(select(Participant).where(Participant.role == "financier")).scalars().all()
+        assert {r.address for r in rows} == {a, b}
+
+
+def test_SS_B05_replaying_verified_and_onboarded_converges(client, registry_abi):
+    wallet = "0x" + "ce" * 20
+    uen_hash = hashing.uen_hash("201912345A")
+    tx = bytes([51]) * 32
+    with SessionLocal() as session:
+        session.add(Profile(address=wallet, kind="company", name="Acme", uen="201912345A", uen_hash="0x" + uen_hash.hex()))
+        session.commit()
+    logs = [
+        make_log("ParticipantRegistry", "ParticipantVerified", block=1, log_index=0, tx=tx, account=wallet, uenHash=uen_hash),
+        make_log("ParticipantRegistry", "ParticipantOnboarded", block=1, log_index=1, tx=tx, account=wallet, role=2, uenHash=uen_hash),
+    ]
+    _index(logs, 1, {tx: 1})
+    first = snapshot()
+    with SessionLocal() as session:
+        session.execute(text("DELETE FROM indexer_state"))
+        session.commit()
+    _index(logs, 1, {tx: 1})
+    assert snapshot() == first

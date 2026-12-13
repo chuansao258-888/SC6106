@@ -11,6 +11,8 @@ os.environ["INDEXER_ENABLED"] = "false"
 # The SIWE helpers sign with domain localhost:3000; a developer or e2e .env must
 # not change what the server expects (env vars win over .env in pydantic-settings).
 os.environ["FRONTEND_ORIGIN"] = "http://localhost:3000"
+# A developer .env must not enable real verification signing during tests.
+os.environ["VERIFIER_PRIVATE_KEY"] = ""
 
 import pytest
 from alembic.config import Config as AlembicConfig
@@ -67,8 +69,24 @@ class FakeChain:
         return self.head
 
 
+class FakeWriter:
+    """Stands in for ChainWriter: records verify calls instead of sending transactions."""
+
+    def __init__(self):
+        self.available = True
+        self.calls: list[tuple[str, bytes]] = []
+        self.error: Exception | None = None
+        self.tx_hash = "0x" + "ee" * 32
+
+    def verify(self, account: str, uen_hash: bytes) -> str:
+        if self.error is not None:
+            raise self.error
+        self.calls.append((account, uen_hash))
+        return self.tx_hash
+
+
 TABLES = (
-    "participants, invoices, invoice_documents, listings, chain_events, "
+    "participants, profiles, invoices, invoice_documents, listings, chain_events, "
     "invoice_drafts, duplicate_attempts, auth_nonces, indexer_state"
 )
 
@@ -79,13 +97,19 @@ def fake_chain() -> FakeChain:
 
 
 @pytest.fixture
-def client(fake_chain):
+def fake_writer() -> FakeWriter:
+    return FakeWriter()
+
+
+@pytest.fixture
+def client(fake_chain, fake_writer):
     from fastapi.testclient import TestClient
 
-    from app.chain import get_chain
+    from app.chain import get_chain, get_writer
     from app.main import app
 
     app.dependency_overrides[get_chain] = lambda: fake_chain
+    app.dependency_overrides[get_writer] = lambda: fake_writer
     yield TestClient(app)
     app.dependency_overrides.clear()
 

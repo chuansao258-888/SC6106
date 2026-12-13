@@ -35,14 +35,12 @@ def test_TC_A13_404_unknown_route_body_shape(client):
     _assert_error_shape(client.get("/api/v1/nope"), 404, "NOT_FOUND")
 
 
-def test_TC_A13_409_body_shape(client, account, fake_chain):
-    fake_chain.admins.add(account.address.lower())
-    admin = bearer(sign_in(client, account).json()["token"])
-    payload = {"address": "0x" + "aa" * 20, "role": "supplier", "uen": "201912345A", "name": "One"}
-    assert client.post("/api/v1/participants", headers=admin, json=payload).status_code == 200
-    _assert_error_shape(
-        client.post("/api/v1/participants", headers=admin, json=payload), 409, "PARTICIPANT_EXISTS"
-    )
+def test_TC_A13_409_body_shape(client, account):
+    headers = bearer(sign_in(client, account).json()["token"])
+    body = {"kind": "company", "name": "One", "uen": "201912345A"}
+    assert client.post("/api/v1/verification", headers=headers, json=body).status_code == 200
+    other = client.post("/api/v1/verification", headers=headers, json={**body, "uen": "T09LL0001B"})
+    _assert_error_shape(other, 409, "UEN_MISMATCH")
 
 
 def test_TC_A13_422_validation_body_shape(client):

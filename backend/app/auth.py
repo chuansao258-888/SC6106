@@ -17,7 +17,7 @@ from app.chain import ChainReader, get_chain
 from app.config import get_settings
 from app.db import get_db
 from app.errors import ApiError
-from app.models import AuthNonce, Participant
+from app.models import AuthNonce, Participant, Profile
 
 router = APIRouter()
 settings = get_settings()
@@ -123,12 +123,14 @@ def verify(body: VerifyRequest, db: Session = Depends(get_db), chain: ChainReade
     if result.rowcount != 1:
         raise ApiError(401, "NONCE_EXPIRED", "Nonce is unknown, already used, or expired")
 
-    roles = _resolve_roles(address, db, chain)
+    return _issue_token(address, _resolve_roles(address, db, chain), now)
+
+
+def _issue_token(address: str, roles: list[str], now: datetime) -> dict:
     role = roles[0]
-    issued_at = now
-    expires = issued_at + timedelta(minutes=settings.jwt_ttl_minutes)
+    expires = now + timedelta(minutes=settings.jwt_ttl_minutes)
     token = jwt.encode(
-        {"sub": address, "role": role, "roles": roles, "iat": issued_at, "exp": expires},
+        {"sub": address, "role": role, "roles": roles, "iat": now, "exp": expires},
         settings.jwt_secret,
         algorithm="HS256",
     )
@@ -163,8 +165,23 @@ def require_role(*roles: str):
     return dependency
 
 
+# No new signature: the live JWT proves the wallet, so a role added since sign-in only needs a re-read.
+@router.post("/auth/refresh")
+def refresh(user: dict = Depends(current_user), db: Session = Depends(get_db), chain: ChainReader = Depends(get_chain)) -> dict:
+    return _issue_token(user["address"], _resolve_roles(user["address"], db, chain), _utc_now())
+
+
 @router.get("/me")
 def me(user: dict = Depends(current_user), db: Session = Depends(get_db)) -> dict:
     rows = db.query(Participant).filter(Participant.address == user["address"]).all()
     rows.sort(key=lambda row: ROLE_ORDER[row.role])
-    return {"address": user["address"], "roles": user["roles"], "profiles": [_profile(row) for row in rows]}
+    company = db.get(Profile, user["address"])
+    return {
+        "address": user["address"],
+        "roles": user["roles"],
+        "verified": company is not None and company.verified_at is not None,
+        "profile": None
+        if company is None
+        else {"kind": company.kind, "name": company.name, "uen": company.uen, "uenHash": company.uen_hash},
+        "profiles": [_profile(row) for row in rows],
+    }

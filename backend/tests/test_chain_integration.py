@@ -91,9 +91,10 @@ def test_TC_A17_full_lifecycle_indexed_and_resumes_without_duplicates(chain_node
     pool = deploy("FinancingPool", (invoices.address, registry.address, token.address))
     _send(w3, invoices.functions.grantRole(keccak(text="POOL_ROLE"), pool.address), admin)
 
-    _send(w3, registry.functions.onboard(supplier, 1, hashing.uen_hash("CHAIN-SUP")), admin)
-    _send(w3, registry.functions.onboard(buyer, 2, hashing.uen_hash("CHAIN-BUY")), admin)
-    _send(w3, registry.functions.onboard(financier, 3, hashing.uen_hash("CHAIN-FIN")), admin)
+    # The deployer holds VERIFIER_ROLE by default; each wallet then adds its own role.
+    for wallet, role, uen in ((supplier, 1, "CHAIN-SUP"), (buyer, 2, "CHAIN-BUY"), (financier, 3, "CHAIN-FIN")):
+        _send(w3, registry.functions.verify(wallet, hashing.uen_hash(uen)), admin)
+        _send(w3, registry.functions.addRole(role), wallet)
 
     _send(w3, token.functions.faucet(), financier)
     _send(w3, token.functions.approve(pool.address, 10**12), financier)
