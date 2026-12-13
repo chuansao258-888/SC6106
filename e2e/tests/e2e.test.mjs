@@ -448,6 +448,60 @@ describe("E1 local end to end", () => {
     await pauseCtx.close();
   });
 
+  test("TC-E09 one wallet as supplier, buyer and financier; its own invoice is refused", { timeout: 240_000 }, async () => {
+    const wallet = accounts[ACCT.multiRole];
+    const uen = "88000009M";
+    {
+      const { context, page } = await openPage(browser, accounts[ACCT.admin]);
+      try {
+        await connectAndSignIn(page, accounts[ACCT.admin], "admin");
+        await page.goto(`${WEB}/admin`, { waitUntil: "domcontentloaded" });
+        for (const role of ["supplier", "buyer", "financier"]) {
+          await page.locator("#p-name").fill("E09 Trading Pte");
+          await page.locator("#p-role").selectOption(role);
+          await page.locator("#p-uen").fill(uen);
+          await page.locator("#p-addr").fill(wallet);
+          await page.getByRole("button", { name: "Add & sign" }).click();
+          assert.match(await completeTxDialog(page), /Done/);
+        }
+        await page.locator("tr").filter({ hasText: uen }).nth(2).waitFor({ timeout: 60_000 });
+        assert.equal(await page.locator("tr").filter({ hasText: uen }).count(), 3);
+      } finally {
+        await context.close();
+      }
+    }
+
+    const { context, page, errors } = await openPage(browser, wallet);
+    try {
+      await connectAndSignIn(page, wallet, "supplier");
+      await page.locator('button[aria-haspopup="menu"]').click();
+      const menu = page.getByRole("menu");
+      for (const role of ["supplier", "buyer", "financier"]) {
+        await menu.getByText(role, { exact: true }).waitFor({ timeout: 10_000 });
+      }
+      await page.keyboard.press("Escape");
+      const nav = page.getByRole("navigation");
+      for (const tab of ["Supplier", "Buyer", "Financier"]) {
+        await nav.getByRole("link", { name: tab }).waitFor({ timeout: 10_000 });
+      }
+      assert.equal(await nav.getByRole("link", { name: "Admin" }).count(), 0);
+      await shot(page, "TC-E09-tabs", 1440);
+
+      // its own company on both sides: the chain refuses the register
+      await page.goto(`${WEB}/supplier`, { waitUntil: "domcontentloaded" });
+      await fillRegisterForm(page, {
+        invoiceNo: "E09-0001", buyer: wallet,
+        amount: "1000.00", dueOffsetDays: 14, label: "e09",
+      });
+      const text = await dialogTextWhileActive(page);
+      assert.match(text, /Company already on this invoice/);
+      await shot(page, "TC-E09-same-party", 1440);
+      assert.deepEqual(filterConsole(errors), []);
+    } finally {
+      await context.close();
+    }
+  });
+
   test("TC-F04 landing page: connect, sign in, faucet tx, balance, cooldown", { timeout: 180_000 }, async () => {
     const { context, page, errors } = await openPage(browser, accounts[ACCT.outsider]);
     try {

@@ -18,6 +18,7 @@ export const ACCT = {
   e02Supplier: 11,
   e02Buyer: 12,
   e02Financier: 13,
+  multiRole: 14,
 };
 
 // Precomputed constants (the e2e package has no crypto deps):

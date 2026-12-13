@@ -1,4 +1,4 @@
-// Scenario suite TC-S01..TC-S08 (docs/test-report.md §7.1).
+// Scenario suite TC-S01..TC-S10 (docs/test-report.md §7.1).
 // Default: deploy in-process. For a running node, deploy once then run:
 //   npx hardhat node
 //   npx hardhat ignition deploy ignition/modules/InvoiceChain.ts --network localhost
@@ -184,8 +184,9 @@ function report(id: string, expected: string, observed: string, pass: boolean, t
 }
 
 // ---- pick this run's cast and onboard it ----
-// One account may hold one role forever, so repeat runs rotate through free
-// wallet sets: the number of onboards already on chain selects the set.
+// Roles stay on chain, so repeat runs rotate through free wallet sets: the
+// number of onboards already on chain selects the set (five per run: three
+// wallets, then two extra roles on the supplier wallet in TC-S09/S10).
 const ONBOADED_TOPIC = keccak256(toBytes("ParticipantOnboarded(address,uint8,bytes32)"));
 const participantsAddr = participants.address;
 const onboardLogs = await publicClient.getLogs({
@@ -195,8 +196,9 @@ const onboardLogs = await publicClient.getLogs({
 });
 const onboardCount = BigInt(onboardLogs.filter((log) => log.topics[0] === ONBOADED_TOPIC).length);
 const SETS = 4; // wallets 1-4, 5-8, 9-12, 13-16; accounts 17-19 stay spare
-const setIndex = Number(onboardCount / 3n) % SETS;
-if (onboardCount % 3n !== 0n) throw new Error(`odd onboard count ${onboardCount}: unexpected chain state`);
+const ONBOARDS_PER_RUN = 5n;
+const setIndex = Number(onboardCount / ONBOARDS_PER_RUN) % SETS;
+if (onboardCount % ONBOARDS_PER_RUN !== 0n) throw new Error(`odd onboard count ${onboardCount}: unexpected chain state`);
 const base = 1 + setIndex * 4;
 const [supplier, buyer, financier, outsider] = [base, base + 1, base + 2, base + 3].map(
   (i) => wallets[i]!,
@@ -405,6 +407,34 @@ report(
   pausedRepayTx,
 );
 
+// ---- TC-S09 one company on both sides: the supplier wallet also becomes a buyer ----
+const addBuyerTx = await participants.write.onboard(
+  [supplier.account!.address, ROLE.Buyer, uenHashOf(uens.supplier)],
+  { account: admin.account! },
+);
+const tsS09 = await now();
+const sameSides = await expectRevert(() =>
+  registry.simulate.register(
+    [supplier.account!.address, invoiceNoHash("INV-S09"), amount, tsS09, tsS09 + 14n * DAY, docBytes("s09")],
+    { account: supplier.account! },
+  ));
+report("TC-S09", "SameParty", sameSides, sameSides === "SameParty", addBuyerTx);
+
+// ---- TC-S10 the supplier's company funds its own listing ----
+const addFinancierTx = await participants.write.onboard(
+  [supplier.account!.address, ROLE.Financier, uenHashOf(uens.supplier)],
+  { account: admin.account! },
+);
+const supplierRoles = Number((await participants.read.rolesOf([supplier.account!.address])) as number);
+const selfFund = await expectRevert(() => pool.simulate.fund([s06.id], { account: supplier.account! }));
+report(
+  "TC-S10",
+  "roles=supplier+buyer+financier, fund=SameParty",
+  `roles=0b${supplierRoles.toString(2)}, fund=${selfFund}`,
+  supplierRoles === 0b1110 && selfFund === "SameParty",
+  addFinancierTx,
+);
+
 console.log(
   JSON.stringify(
     {
@@ -437,5 +467,5 @@ console.log(
   ),
 );
 
-console.log(`TOTAL ${8 - failures}/8 PASS, ${failures} FAIL`);
+console.log(`TOTAL ${10 - failures}/10 PASS, ${failures} FAIL`);
 if (failures > 0) process.exitCode = 1;
