@@ -75,6 +75,17 @@ export function dueEndUnix(dateStr: string): number | null {
   return start === null ? null : start + 86_399;
 }
 
+/** FR-05 date checks before register; which check failed, or null when both pass. */
+export function termsDateError(issueDate: string, dueDate: string, nowMs: number): "incomplete" | "duePast" | "issueFuture" | null {
+  const issue = issueUnix(issueDate);
+  const due = dueEndUnix(dueDate);
+  if (issue === null || due === null) return "incomplete";
+  const nowS = Math.floor(nowMs / 1000);
+  if (due <= nowS) return "duePast";
+  if (issue > nowS) return "issueFuture";
+  return null;
+}
+
 /** Past the end of the due day the invoice is overdue (FR-12 badge). */
 export function isOverdue(dueDate: string, nowMs: number): boolean {
   const end = dueEndUnix(dueDate);
@@ -150,4 +161,13 @@ export async function pollUntil(
     if (Date.now() + intervalMs > deadline) return false;
     await sleep(intervalMs);
   }
+}
+
+/** A check for useTx's waitIndexed: polls `read` until `is` holds or the window closes. */
+export function pollState<T>(
+  read: () => Promise<T>,
+  is: (value: T) => boolean,
+  opts?: { intervalMs?: number; timeoutMs?: number },
+): () => Promise<boolean> {
+  return () => pollUntil(async () => is(await read()), opts);
 }

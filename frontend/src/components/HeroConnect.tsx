@@ -7,13 +7,15 @@ import { ConnectWallet } from "@/components/ConnectWallet";
 import { Btn } from "@/components/ui/Btn";
 import { shortAddr } from "@/lib/format";
 import { DASHBOARDS, useSession } from "@/lib/session";
+import { useHydrated } from "@/lib/useHydrated";
 
 export function HeroConnect() {
   const router = useRouter();
   const { address, isConnected } = useAccount();
   const session = useSession();
+  const hydrated = useHydrated();
 
-  if (!isConnected) {
+  if (!hydrated || !isConnected) {
     return (
       <>
         <ConnectWallet />

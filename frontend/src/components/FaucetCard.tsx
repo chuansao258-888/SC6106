@@ -11,11 +11,18 @@ import { TxDialog } from "@/components/ui/TxDialog";
 import { addressesSafe, targetChain } from "@/lib/contracts";
 import { duration, sgd } from "@/lib/format";
 import { useTx } from "@/hooks/useTx";
+import { useHydrated } from "@/lib/useHydrated";
 
 const FALLBACK_COOLDOWN_S = 86400n;
 
 export function FaucetCard() {
-  const { address, chainId, isConnected } = useAccount();
+  const account = useAccount();
+  // the wallet can reconnect before this card hydrates; until then render the
+  // same disconnected state the server did
+  const hydrated = useHydrated();
+  const isConnected = hydrated && account.isConnected;
+  const address = isConnected ? account.address : undefined;
+  const chainId = isConnected ? account.chainId : undefined;
   const addrs = useMemo(() => addressesSafe(), []);
   const tx = useTx();
   // null until mounted: Next 16 (cacheComponents) forbids Date.now() in the

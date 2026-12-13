@@ -3,6 +3,7 @@
 // events and metrics are public, everything else sends the JWT.
 
 import { apiGet, apiRequest } from "./api";
+import { pollState } from "./terms";
 import type {
   ChainEvent,
   Invoice,
@@ -67,7 +68,10 @@ export async function fetchInvoiceDocumentPdf(tokenId: number): Promise<string> 
   return URL.createObjectURL(blob);
 }
 
-/** True once the indexed projection shows this invoice in the wanted state. */
+/**
+ * Waits until the indexed projection shows this invoice in the wanted state.
+ * The receipt arrives before the indexer's next poll, so one read is not enough.
+ */
 export function invoiceReaches(tokenId: number, is: (inv: Invoice) => boolean): () => Promise<boolean> {
-  return async () => is(await getInvoice(tokenId));
+  return pollState(() => getInvoice(tokenId), is);
 }

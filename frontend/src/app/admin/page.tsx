@@ -92,7 +92,11 @@ function AdminWorkspace() {
   const [formError, setFormError] = useState<MessagePair | null>(null);
   const busy = tx.active || !addrs;
 
-  const refreshParticipants = () => queryClient.invalidateQueries({ queryKey: ["participants"] });
+  // the badge reads the on-chain flag first, so it has to be refreshed with the list
+  const refreshParticipants = () => {
+    void queryClient.invalidateQueries({ queryKey: ["participants"] });
+    void activeQ.refetch();
+  };
 
   const onboard = async () => {
     if (!addrs) return;

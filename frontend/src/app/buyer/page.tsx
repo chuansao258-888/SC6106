@@ -75,11 +75,12 @@ function BuyerWorkspace() {
   const [rejectRow, setRejectRow] = useState<Invoice | null>(null);
   const [rejectReason, setRejectReason] = useState(1);
 
+  // wait for the refetch so the table shows the new state when the dialog closes
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["invoices"] });
 
   const act = async (fn: () => Promise<boolean>) => {
     await fn();
-    refresh();
+    await refresh();
   };
 
   const confirm = (i: Invoice) =>

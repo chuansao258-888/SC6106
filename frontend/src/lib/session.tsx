@@ -121,11 +121,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // already hides it before then).
   useEffect(() => {
     if (!owned) return;
+    // Browsers treat setTimeout delays above the int32 max (~24.8 days) as 0,
+    // which would drop the session immediately: clamp the wait.
     const t = setTimeout(() => {
       localStorage.removeItem(storageKey(owned.address));
       setOwned(null);
       setExpiryTick((x) => x + 1);
-    }, Math.max(0, owned.exp - Date.now()));
+    }, Math.min(2_147_483_647, Math.max(0, owned.exp - Date.now())));
     return () => clearTimeout(t);
   }, [owned]);
 

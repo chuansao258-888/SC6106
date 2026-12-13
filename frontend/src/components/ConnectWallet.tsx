@@ -8,12 +8,16 @@ import { Btn } from "@/components/ui/Btn";
 import { MetaPill } from "@/components/ui/MetaPill";
 import { shortAddr } from "@/lib/format";
 import { DASHBOARDS, ROLE_BADGE_CLS, useSession } from "@/lib/session";
+import { useHydrated } from "@/lib/useHydrated";
 
 export function ConnectWallet() {
   const { address, chain, isConnected } = useAccount();
   const { connect, connectors, isPending } = useConnect();
   const { disconnect } = useDisconnect();
   const session = useSession();
+  // an already-authorized wallet connects before hydration; rendering that state
+  // in the first client pass mismatches the prerendered button
+  const hydrated = useHydrated();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -33,7 +37,7 @@ export function ConnectWallet() {
     };
   }, [open]);
 
-  if (!isConnected) {
+  if (!hydrated || !isConnected) {
     return (
       <Btn
         onClick={() => connect({ connector: connectors[0] })}

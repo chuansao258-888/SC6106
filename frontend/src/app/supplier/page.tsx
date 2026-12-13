@@ -29,6 +29,7 @@ import {
   dueEndUnix,
   feeCents,
   issueUnix,
+  termsDateError,
   parseRegisteredTokenId,
   bpsFromPct,
   listTermsError,
@@ -90,6 +91,7 @@ function SupplierWorkspace() {
     queryFn: () => listInvoices({ role: "supplier" }),
   });
 
+  // wait for the refetch so the table shows the new state when the dialog closes
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["invoices"] });
   const rows = (invoicesQ.data?.items ?? []).filter(
     (i) => filter === "All" || i.status === filter,
@@ -115,7 +117,7 @@ function SupplierWorkspace() {
       ],
       { waitIndexed: invoiceReaches(Number(id), (inv) => inv.status === expect) },
     );
-    refresh();
+    await refresh();
     return ok;
   };
 
@@ -131,7 +133,7 @@ function SupplierWorkspace() {
       [{ label, to: addrs.FinancingPool, abi: financingPoolAbi, functionName, args }],
       { waitIndexed: invoiceReaches(id, (inv) => inv.status === expect) },
     );
-    refresh();
+    await refresh();
     if (ok) setListRow(null);
   };
 
@@ -146,12 +148,10 @@ function SupplierWorkspace() {
     if (!isAddress(form.buyer.trim())) return fail({ title: "Buyer is not a wallet address", detail: "Paste the buyer's onboarded 0x address (it comes from the admin register)." });
     const cents = centsFromSgd(form.amount);
     if (cents === null || cents <= 0) return fail({ title: "Amount is not an SGD value", detail: "Enter the face value in dollars with up to 2 cents decimals, e.g. 184500.00." });
-    const issue = issueUnix(form.issueDate);
-    const due = dueEndUnix(form.dueDate);
-    if (issue === null || due === null) return fail({ title: "Dates are incomplete", detail: "Pick both the issue and the due date." });
-    const nowMs = Date.now();
-    if (due <= nowMs) return fail({ title: "Due date must be in the future", detail: "The chain refuses past terms (InvalidTerms, FR-05)." });
-    if (issue > nowMs) return fail({ title: "Issue date is in the future", detail: "Use the date the invoice was raised, not a planned one (FR-05)." });
+    const dateError = termsDateError(form.issueDate, form.dueDate, Date.now());
+    if (dateError === "incomplete") return fail({ title: "Dates are incomplete", detail: "Pick both the issue and the due date." });
+    if (dateError === "duePast") return fail({ title: "Due date must be in the future", detail: "The chain refuses past terms (InvalidTerms, FR-05)." });
+    if (dateError === "issueFuture") return fail({ title: "Issue date is in the future", detail: "Use the date the invoice was raised, not a planned one (FR-05)." });
 
     const bytes = new Uint8Array(await form.pdf.arrayBuffer());
     if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
@@ -196,8 +196,8 @@ function SupplierWorkspace() {
             form.buyer.trim() as Hex,
             prepared.invoiceNoHash,
             BigInt(cents),
-            BigInt(issue),
-            BigInt(due),
+            BigInt(issueUnix(form.issueDate)!),
+            BigInt(dueEndUnix(form.dueDate)!),
             prepared.docHash,
           ],
         },
@@ -214,7 +214,7 @@ function SupplierWorkspace() {
           }),
       },
     );
-    refresh();
+    await refresh();
     if (ok && tokenId !== null) {
       setRegistered(tokenId);
       setForm(emptyForm());

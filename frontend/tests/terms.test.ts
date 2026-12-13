@@ -11,6 +11,8 @@ import {
   centsFromSgd,
   defaultAvailableAt,
   dueEndUnix,
+  termsDateError,
+  pollState,
   feeCents,
   financierShareCents,
   isOverdue,
@@ -81,6 +83,15 @@ test("TC-F03 issue and due are the first and last second of the UTC day (FR-05, 
   assert.equal(issueUnix("28-12-2026"), null);
 });
 
+test("TC-F03 termsDateError compares UTC day bounds with the clock in the same unit (FR-05)", () => {
+  const now = Date.UTC(2026, 11, 13, 12, 0, 0);
+  assert.equal(termsDateError("2026-12-13", "2026-12-27", now), null);
+  assert.equal(termsDateError("2026-12-13", "2026-12-13", now), null); // due end of today
+  assert.equal(termsDateError("2026-12-01", "2026-12-12", now), "duePast");
+  assert.equal(termsDateError("2026-12-14", "2026-12-27", now), "issueFuture");
+  assert.equal(termsDateError("", "2026-12-27", now), "incomplete");
+});
+
 test("TC-F03 defaultAvailableAt = due end of day + grace (FR-13)", () => {
   const day = "2026-12-01";
   const due = dueEndUnix(day);
@@ -126,4 +137,18 @@ test("TC-F03 pollUntil stops on success, failure window, or a throwing check", a
     return true;
   };
   assert.equal(await pollUntil(flaky, { intervalMs: 5, timeoutMs: 500 }), true);
+});
+
+test("TC-F03 pollState keeps reading until the indexed state arrives (UR-03)", async () => {
+  let reads = 0;
+  const reaches = pollState(
+    async () => ++reads,
+    (n) => n >= 3,
+    { intervalMs: 1, timeoutMs: 1_000 },
+  );
+  assert.equal(await reaches(), true);
+  assert.equal(reads, 3);
+
+  const never = pollState(async () => "Registered", (s) => s === "Confirmed", { intervalMs: 1, timeoutMs: 20 });
+  assert.equal(await never(), false);
 });

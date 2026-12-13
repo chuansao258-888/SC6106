@@ -44,8 +44,10 @@ function statusFromEvents(events: ChainEvent[]): StatusName | null {
   return null;
 }
 
+// InvoiceConfirmed -> "Invoice confirmed": sentence case like the rest of the UI
 function prettyName(event: string): string {
-  return event.replace(/([a-z])([A-Z])/g, "$1 $2");
+  const words = event.replace(/([a-z])([A-Z])/g, "$1 $2").split(" ");
+  return [words[0], ...words.slice(1).map((w) => w.toLowerCase())].join(" ");
 }
 
 interface Header {
@@ -221,7 +223,8 @@ export function InvoiceDetail({ id }: { id: string }) {
             <p className="text-sm text-gtext2">No events yet — the indexer may still be catching up (NFR-03).</p>
           )}
           <ol className="space-y-4 border-l border-gborder pl-5">
-            {events.map((e) => (
+            {/* lifecycle steps only; the NFT Transfer and the generic status-change event repeat them */}
+            {events.filter((e) => e.name in EVENT_STATUS).map((e) => (
               <li key={`${e.txHash}-${e.name}-${e.blockNumber}`} className="relative text-sm">
                 <span
                   aria-hidden
