@@ -38,9 +38,10 @@ export function InvoiceTable({
             <th className="px-4 py-3 font-medium">Invoice</th>
             <th className="px-4 py-3 font-medium">{counterpartyLabel}</th>
             <th className="px-4 py-3 text-right font-medium">Amount</th>
-            <th className="px-4 py-3 font-medium">Status</th>
+            {/* inset by the Chip's px-3 and the Btn's px-4 so header and cell text line up */}
+            <th className="py-3 pl-7 pr-4 font-medium">Status</th>
             <th className="px-4 py-3 font-medium">{dueLabel}</th>
-            <th className="px-4 py-3 text-right font-medium">Actions</th>
+            <th className="py-3 pl-4 pr-8 text-right font-medium">Actions</th>
           </tr>
         </thead>
         <tbody>
