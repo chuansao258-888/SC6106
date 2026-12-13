@@ -98,6 +98,7 @@ cd e2e && npm ci
 npx playwright-core install chromium          # or set CHROMIUM_PATH
 npm test                                      # starts and stops the stack itself
 node stack.mjs up | status | down             # manual control
+node seed-demo.mjs                            # demo companies and invoices in every state (after up)
 ```
 
 The scenario suite (TC-S01–TC-S08) runs against any deployed chain:

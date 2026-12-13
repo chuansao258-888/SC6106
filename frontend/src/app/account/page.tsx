@@ -176,7 +176,7 @@ function AccountWorkspace() {
               {roleChoices(me.profile?.kind ?? "individual", held).map(({ role, state }) => (
                 <div
                   key={role}
-                  className="flex flex-wrap items-center justify-between gap-3 border-b border-gborder px-4 py-3.5 last:border-0"
+                  className="flex flex-wrap items-center justify-between gap-3 border-b border-gborder px-5 py-3.5 last:border-0"
                 >
                   <div>
                     <p className="text-sm font-medium">{ROLE_LABEL[role]}</p>
@@ -235,13 +235,15 @@ function IdentityCard({ me, onUpgrade }: { me: MeProfile; onUpgrade: () => void 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="text-base">Verified identity</h2>
-          <div className="mt-2 flex flex-wrap items-center gap-2.5">
+          <div className="mt-2 flex flex-wrap items-baseline gap-2.5">
             <MetaPill cls={isCompany ? "bg-gp-soft text-gp-hover" : "bg-galt text-gtext2"}>
               {isCompany ? "Company" : "Individual"}
             </MetaPill>
             {profile && <span className="text-sm font-medium">{profile.name}</span>}
             {isCompany && profile?.uen && (
-              <span className="font-mono text-[13px] text-gtext2">UEN {profile.uen}</span>
+              <span className="text-sm text-gtext2">
+                UEN <span className="font-mono">{profile.uen}</span>
+              </span>
             )}
           </div>
           <p className="mt-2 max-w-prose text-xs text-gneutral">
