@@ -132,7 +132,7 @@ describe("E1 local end to end", () => {
       try {
         await onboard(addrs.ParticipantRegistry, accounts[ACCT.admin], who, role, hash);
       } catch (e) {
-        if (!String(e).includes("reverted")) throw e; // AlreadyOnboarded on a reused stack
+        if (!String(e).includes("reverted")) throw e; // RoleAlreadyHeld on a reused stack
       }
     }
     await faucet(addrs.MockStablecoin, accounts[ACCT.buyer]).catch(() => {});
