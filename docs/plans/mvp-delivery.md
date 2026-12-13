@@ -1,7 +1,7 @@
 # MVP Delivery — contracts, backend, frontend, local end-to-end
 
-Status: IN REVIEW (2026-12-13) — C1a, C1b, B1, B2, F1, F2, D1 merged on
-`feat/mvp-delivery`; E1 paused mid-run (§12).
+Status: DONE (2026-12-13) — all phases merged on `feat/mvp-delivery` and
+verified locally (§12). Sepolia, Render and user testing are outside this plan.
 
 ## 1. Goal and scope
 
@@ -295,29 +295,26 @@ need its own ruling (F2).
 | F1 | merged | `6740c2a` |
 | B2 | merged | `ca1a703` |
 | F2 | merged (with R19, R20) | `0dde52a` |
-| E1 | paused by the user mid-run; work kept on branch `wip/e1` in worktree `../sc6106-wt/e1`, not reviewed | `96b0674` |
+| E1 | merged; local e2e 12/12, scenarios 8/8 | `4c3dc6d`, `f6ae47b`, `126d2bb` |
 
-E1 state when paused:
+E1 outcome:
 
-- Written: `contracts/scripts/local-env.ts`, `contracts/scripts/scenarios.ts`
-  (TC-S01–TC-S08), `e2e/` (stack script, injected wallet, 12 browser tests
-  covering TC-E01–TC-E08, TC-F03, TC-F04), README paragraph using
-  `local-env`, a `backend/tests/conftest.py` pin so a local `.env` cannot
-  change the SIWE domain the tests expect.
-- Run so far: the stack starts (chain, API on 8100, web on 3100, indexer
-  synced). TC-E01 fails: after sign-in as the admin account the role label
-  does not appear in the account menu within 10 s. Cause not yet found; the
-  executor had started changing `frontend/src/lib/session.tsx`,
-  `ConnectWallet.tsx` and `HeroConnect.tsx` — unreviewed.
-- Not run: TC-E02–TC-E08, TC-F03 browser part, TC-F04, the scenario script.
-- Lesson recorded for the next run: `node e2e/stack.mjs up` does not exit, so
-  it must run on its own and the tests run in the foreground; every browser
-  wait and every test carries a timeout.
-- Stopped: executor, local stack (ports 3100/8100/8545 free), headless
-  Chromium, the Postgres container (`docker compose up -d db` restarts it).
+- The browser runs found seven product defects (BUG-02–BUG-08 in the Test
+  Report), all fixed with a unit test where the logic is pure: date units in
+  the supplier form, the display label stored as the normalised number, a
+  single index read after each tx, the admin badge refetch, a hydration
+  mismatch, a `setTimeout` overflow and timeline noise.
+- `scripts/scenarios.ts` deploys in-process when no node is given, so the
+  scenario suite needs no port; `--network localhost` still uses the
+  deployment on disk.
+- Final checks at `126d2bb`: contracts 40 passing; backend 81 passed, ruff
+  clean; frontend 26 passed, `tsc` and lint clean; e2e `12 pass, 0 fail`
+  twice on a fresh stack; scenarios `8/8 PASS` twice; `check_docs` 0
+  violations.
 
-To resume: review `96b0674` (especially the frontend edits), restart the
-database, then continue E1 from the TC-E01 failure.
+Left for the owner: the Sepolia deploy and `contracts/deployments/sepolia.json`,
+the Render services, the deployed TC-E runs with MetaMask, the Sepolia
+scenario run (exit criterion 4) and user testing (TC-U01).
 
 ## 13. Change Log
 
@@ -330,3 +327,4 @@ database, then continue E1 from the TC-E01 failure.
   browser testing runs once in E1. Verdict after revision: ACCEPT.
 - **2026-12-13**: Phases C1a–F2 and D1 merged (§12); rulings R17–R20 added;
   E1 paused by the user, progress recorded in §12.
+- **2026-12-13**: E1 completed and merged; plan marked DONE (§12).

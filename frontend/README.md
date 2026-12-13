@@ -1,6 +1,6 @@
 # Frontend
 
-Status: IMPLEMENTED (2026-12-13) — builds and unit-tests locally; browser journeys pending.
+Status: IMPLEMENTED (2026-12-13) — builds, unit tests and the local browser journeys (`e2e/`) pass.
 
 Next.js (App Router) front end for InvoiceChain. Next.js 16.5, React 19,
 wagmi 3 + viem 2, Tailwind CSS 4, TanStack Query. The look follows the

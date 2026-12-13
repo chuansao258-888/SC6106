@@ -1,7 +1,7 @@
 # InvoiceChain — Test and Evaluation Report
 
-Status: IN REVIEW (2026-12-13). Contract (`6133e35`) and backend (`ca1a703`) suites and the UI baseline
-(`3025e62`) have run locally; end-to-end, scenario, deployed and user-testing cases are `NOT RUN`.
+Status: IN REVIEW (2026-12-13). Contract, backend, frontend, end-to-end and scenario suites have run
+locally (latest at `126d2bb`); the deployed (Sepolia + Render) runs and user testing are `NOT RUN`.
 
 > This document owns `TC-` and `BUG-` IDs. Requirements and metrics come from the [PRD](prd.md); designs and
 > threats from the [Tech Spec](tech-spec.md). Results are filled only from real runs, each tagged with commit,
@@ -25,14 +25,15 @@ Status: IN REVIEW (2026-12-13). Contract (`6133e35`) and backend (`ca1a703`) sui
 
 | Item | Value |
 |---|---|
-| Commit under test | `c85d53c` (skeleton only), to be updated at each run |
+| Commit under test | `126d2bb` (local runs); each result names its own commit |
 | Local chain | Hardhat 3.25.0 simulated network (EDR), chain 31337 |
 | Test network | Sepolia 11155111 · addresses: *not deployed yet* |
 | Contract addresses / explorer | *pending P1*: `contracts/deployments/sepolia.json` |
 | Frontend URL | *pending P4* |
 | API URL | *pending P4* |
 | Toolchain | solc 0.8.28 · Node 24.13.1 · Python 3.12 (uv) · pytest · Next.js 16.5.1 |
-| Static analysis | Slither (version recorded at first run) |
+| Static analysis | Slither (see §5.1) |
+| Browser | Headless Chromium via `playwright-core` 1.66.0, injected EIP-1193 wallet (`e2e/wallet.mjs`) |
 
 ### 1.3 Entry and exit criteria
 
@@ -53,13 +54,14 @@ Status: IN REVIEW (2026-12-13). Contract (`6133e35`) and backend (`ca1a703`) sui
 |---|---|---|---|---|---|
 | Contracts (TC-C) | 32 | 32 | 32 | 0 | 100 % lines and statements / branch not reported by Hardhat 3 |
 | Backend (TC-A) | 19 | 19 | 19 | 0 | not measured |
-| End-to-end (TC-E) | 8 | 0 | — | — | — |
-| Scenarios (TC-S) | 8 | 0 | — | — | — |
+| End-to-end (TC-E) | 8 | 8 local, 0 deployed | 8 | 0 | — |
+| Scenarios (TC-S) | 8 | 8 local, 0 Sepolia | 8 | 0 | — |
 | User testing (TC-U) | 1 study | 0 | — | — | — |
 | Frontend UI (TC-UI) | 5 | 5 | 5 | 0 | — |
-| Frontend logic (TC-F) | 4 | 2 + unit part of TC-F03 | 2 | 0 | — |
+| Frontend logic (TC-F) | 4 | 4 | 4 | 0 | — |
 
-Verdict: not yet assessable (P0 skeleton only).
+Verdict: every local case passes. Not signed off: exit criterion 4 needs the Sepolia run, and the deployed
+TC-E runs and user testing are still open.
 
 ---
 
@@ -130,7 +132,7 @@ on averages, above the target; deployments must use the production profile.
 | API p95, list endpoints, 1,000 invoices | ≤ 500 ms (NFR-02) | `hey`/`k6` 200 requests against warm Render instance | TBD |
 | Indexer lag | ≤ 30 s (NFR-03) | `/metrics` lag sampled every 10 s over 1 h | TBD |
 | Cold start | ≤ 60 s documented (NFR-04) | First request after 20 min idle, 5 samples | TBD |
-| Registration → funds received | < 10 min (M-03) | Block timestamps in TC-S01 | TBD |
+| Registration → funds received | < 10 min (M-03) | Block timestamps in TC-S01 | 4 s on the local chain; Sepolia NOT RUN |
 
 ---
 
@@ -159,7 +161,7 @@ In the four protocol contracts: 0 High, 0 Medium, 3 Low (`reentrancy-events`), 1
 
 | Threat | Control verified by | Result |
 |---|---|---|
-| TH-01 – TH-05 | TC-C08, TC-C09, TC-S02 – TC-S05 | partial: TC-C08, TC-C09 **PASS** (`6133e35`); scenarios pending |
+| TH-01 – TH-05 | TC-C08, TC-C09, TC-S02 – TC-S05 | **PASS** (TC-C08, TC-C09 at `6133e35`; TC-S02–S05 local, 2026-12-13) |
 | TH-06 | TC-C12, TC-C13 | **PASS** (`6133e35`) |
 | TH-07 | TC-C25 | **PASS** (`6133e35`) |
 | TH-08 | TC-C30 (1,000 fuzz runs) | **PASS** (`6133e35`) |
@@ -195,20 +197,25 @@ In the four protocol contracts: 0 High, 0 Medium, 3 Low (`reentrancy-events`), 1
 | TC-A18 | Risk score: each rule alone moves the score by its amount; grades at 80/79/60/59; limited-history flag | FR-17 | **PASS** (`ca1a703`, local, 2026-12-13) |
 | TC-A19 | List, detail and marketplace endpoints scope rows by role; role `none` → 403 | FR-16, API-07/11 | **PASS** (`ca1a703`, local, 2026-12-13) |
 
-Backend suite: 80 tests, `uv run pytest -q` → `80 passed` (`ca1a703`, local Postgres 17, 2026-12-13).
+Backend suite: `uv run pytest -q` → `81 passed` (`126d2bb`, local Postgres 17, 2026-12-13; 80 at `ca1a703`).
 
 ### 6.2 End-to-end (deployed: Render + Sepolia + MetaMask)
 
+Local run: `npm test` in `e2e/` against a fresh Hardhat node, API and production web build, 600 s grace
+period, headless Chromium with the injected wallet. 12 tests (TC-E01–E08, TC-F03 ×3, TC-F04), `12 pass, 0 fail`,
+207 s, twice in a row on 2026-12-13. Screenshots land in `e2e/artifacts/` (gitignored). The deployed run with
+MetaMask is NOT RUN.
+
 | ID | Journey | Evidence to record | Result |
 |---|---|---|---|
-| TC-E01 | Sign in per role; wrong-network prompt | Screenshot | NOT RUN |
-| TC-E02 | Admin onboards supplier, buyer, financier | Tx hashes | NOT RUN |
-| TC-E03 | Supplier uploads and registers | Tx hash, indexed within lag | NOT RUN |
-| TC-E04 | Buyer confirms; supplier lists | Tx hashes | NOT RUN |
-| TC-E05 | Financier funds; balances change | Tx hash, balances before/after | NOT RUN |
-| TC-E06 | Buyer repays; split received | Tx hash, balances | NOT RUN |
-| TC-E07 | Default after grace (short-grace deployment) | Tx hash | NOT RUN |
-| TC-E08 | Admin pause; register blocked, repay works | Tx hashes | NOT RUN |
+| TC-E01 | Sign in per role; wrong-network prompt | Screenshot | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
+| TC-E02 | Admin onboards supplier, buyer, financier | Tx hashes | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
+| TC-E03 | Supplier uploads and registers | Tx hash, indexed within lag | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
+| TC-E04 | Buyer confirms; supplier lists | Tx hashes | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
+| TC-E05 | Financier funds; balances change | Tx hash, balances before/after | local **PASS** (`126d2bb`, local, 2026-12-13): supplier +16,605,000 cents; deployed NOT RUN |
+| TC-E06 | Buyer repays; split received | Tx hash, balances | local **PASS** (`126d2bb`, local, 2026-12-13): financier +16,974,000, supplier +1,476,000 cents; deployed NOT RUN |
+| TC-E07 | Default after grace (short-grace deployment) | Tx hash | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
+| TC-E08 | Admin pause; register blocked, repay works | Tx hashes | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
 
 ### 6.3 Frontend UI baseline
 
@@ -230,10 +237,10 @@ at 1440×1000.
 |---|---|---|---|
 | TC-F01 | TypeScript hashing equals the shared vector of TC-A02 / TC-C08, and the five invoice-number variants normalise to `INV123` | FR-04, TH-03 | **PASS** (`0dde52a`, local, 2026-12-13) |
 | TC-F02 | Every custom error in the four ABIs has a plain-English message; unknown errors still produce text | UR-02 | **PASS** (`0dde52a`, local, 2026-12-13) |
-| TC-F03 | Pages render empty and populated states at 1440 px and 768 px (headless); unit part: term, date and receipt helpers | FR-16, NFR-05 | unit part **PASS** (`0dde52a`); browser part NOT RUN |
-| TC-F04 | `/`: connect → sign in → role in the menu → faucet → cooldown on the second click | FR-01, FR-19 | NOT RUN |
+| TC-F03 | Pages render empty and populated states at 1440 px and 768 px (headless); unit part: term, date and receipt helpers | FR-16, NFR-05 | **PASS**: unit part (`0dde52a`), browser part at 1440 and 768 px, empty and populated (`126d2bb`, local, 2026-12-13) |
+| TC-F04 | `/`: connect → sign in → role in the menu → faucet → cooldown on the second click | FR-01, FR-19 | **PASS** (`126d2bb`, local, 2026-12-13) |
 
-Frontend unit suite: `npm test` → 24 passed (`0dde52a`, local, 2026-12-13).
+Frontend unit suite: `npm test` → 26 passed (`126d2bb`, local, 2026-12-13).
 
 ---
 
@@ -241,28 +248,33 @@ Frontend unit suite: `npm test` → 24 passed (`0dde52a`, local, 2026-12-13).
 
 ### 7.1 Scenarios (scripted, repeatable on Sepolia)
 
+`npx hardhat run scripts/scenarios.ts` in `contracts/`, Hardhat's in-process chain, 600 s grace period, run twice
+on 2026-12-13 with identical results. The same script runs against a node with `--network localhost`; the Sepolia
+run is NOT RUN. The script's default-profile gas for the TC-S01 lifecycle is 619,828; M-05 uses the production
+build in §4.1.
+
 | ID | Scenario | Expected | Observed | Result |
 |---|---|---|---|---|
-| TC-S01 | Happy path end to end | Repaid; every transition has an event | — | NOT RUN |
-| TC-S02 | Re-register same invoice with a re-saved PDF | `DuplicateInvoice` | — | NOT RUN |
-| TC-S03 | Re-register with amount + 0.01 and a new due date | `DuplicateInvoice` | — | NOT RUN |
-| TC-S04 | Re-register with invoice number `inv-0007` vs `INV7` | `DuplicateInvoice` | — | NOT RUN |
-| TC-S05 | Fund an invoice the buyer never confirmed | Revert `InvalidStatus` | — | NOT RUN |
-| TC-S06 | Fund by an address that is not a financier | Revert `NotActive` | — | NOT RUN |
-| TC-S07 | Default after due + grace | Defaulted; buyer count +1 | — | NOT RUN |
-| TC-S08 | System paused | Register/list/fund revert; repay succeeds | — | NOT RUN |
+| TC-S01 | Happy path end to end | Repaid; every transition has an event | Repaid; 5/5 events; supplier +F − fee, financier +fee, buyer −F | **PASS** |
+| TC-S02 | Re-register same invoice with a re-saved PDF | `DuplicateInvoice` | `DuplicateInvoice` | **PASS** |
+| TC-S03 | Re-register with amount + 0.01 and a new due date | `DuplicateInvoice` | `DuplicateInvoice` | **PASS** |
+| TC-S04 | Re-register with invoice number `inv-0007` vs `INV7` | `DuplicateInvoice` | `DuplicateInvoice`; both numbers hash alike | **PASS** |
+| TC-S05 | Fund an invoice the buyer never confirmed | Revert `InvalidStatus` | `InvalidStatus` | **PASS** |
+| TC-S06 | Fund by an address that is not a financier | Revert `NotActive` | `NotActive` | **PASS** |
+| TC-S07 | Default after due + grace | Defaulted; buyer count +1 | Defaulted; count 0 → 1 | **PASS** |
+| TC-S08 | System paused | Register/list/fund revert; repay succeeds | `EnforcedPause` ×3; repay succeeded; unpause resumes | **PASS** |
 
 ### 7.2 Metrics (PRD §2.1)
 
 | Metric | Baseline | Target | Measured | Verdict |
 |---|---|---|---|---|
-| M-01 duplicates rejected | undetectable | 100 % | TBD (TC-S02–S04) | — |
-| M-02 unconfirmed invoices fundable | — | 0 % | TBD (TC-S05) | — |
-| M-03 registration → funds | days–weeks (E6) | < 10 min | TBD | — |
+| M-01 duplicates rejected | undetectable | 100 % | 3 / 3 rejected (TC-S02–S04) | **PASS** |
+| M-02 unconfirmed invoices fundable | — | 0 % | 0 % (TC-S05) | **PASS** |
+| M-03 registration → funds | days–weeks (E6) | < 10 min | 4 s between the register and fund blocks (TC-S01, local chain) | **PASS** (local; Sepolia NOT RUN) |
 | M-04 verification contacts | ≥ 1 (E6) | 0 | TBD (process comparison) | — |
-| M-05 lifecycle gas | — | < 600k | TBD | — |
+| M-05 lifecycle gas | — | < 600k | 591,177 (production build, §4.1) | **PASS** |
 | M-06 SUS | — | ≥ 70 | TBD | — |
-| M-07 transitions with events | — | 100 % | TBD | — |
+| M-07 transitions with events | — | 100 % | 5 / 5 (TC-S01) | **PASS** |
 
 ### 7.3 User testing (TC-U01)
 
@@ -281,23 +293,23 @@ rate per task, the time per task, the SUS mean and SD, notable quotes, and the c
 
 | Requirement | Design | Tests | Result |
 |---|---|---|---|
-| FR-01 wallet sign-in | Tech Spec §4 API-01/02, §5.1 | TC-A05–A07, TC-E01 | NOT RUN |
-| FR-02/03 onboarding | §2.2 | TC-C03–C06, TC-E02 | NOT RUN |
-| FR-04 prepare | §3, API-06, §5.2 | TC-A02 (**PASS**), TC-A03, TC-A04 | partial |
-| FR-05 register | §2.3 | TC-C07–C10, TC-E03 | NOT RUN |
-| FR-06/07 confirm / reject | §2.3 | TC-C11, TC-C14, TC-E04 | NOT RUN |
-| FR-08 cancel | §2.3 | TC-C14, TC-C15 | NOT RUN |
-| FR-09/10 list / delist | §2.4 | TC-C17, TC-C18 | NOT RUN |
-| FR-11 fund | §2.4, §5.3 | TC-C19–C22, TC-E05 | NOT RUN |
-| FR-12 repay | §2.4 | TC-C23, TC-C24, TC-E06 | NOT RUN |
-| FR-13 default | §2.4 | TC-C26–C28, TC-E07 | NOT RUN |
-| FR-14 pause | §2.4, §2.6 | TC-C16, TC-C29, TC-E08 | NOT RUN |
-| FR-15 indexer | §3.2 | TC-A09 | NOT RUN |
-| FR-17 risk | §3.3 | TC-A11 | NOT RUN |
-| FR-18 metrics | API-12 | TC-A12 | NOT RUN |
-| FR-19 faucet | §2.5 | TC-C01 (**PASS**), TC-C02 | partial |
-| SR-10 registry UENs | §2.3, ADR-002 | TC-C08 | NOT RUN |
-| M-01 / M-02 | §2.3, §2.6 | TC-S02–S05, TC-C31 | NOT RUN |
+| FR-01 wallet sign-in | Tech Spec §4 API-01/02, §5.1 | TC-A05–A07, TC-E01 | **PASS** (local) |
+| FR-02/03 onboarding | §2.2 | TC-C03–C06, TC-E02 | **PASS** (local) |
+| FR-04 prepare | §3, API-06, §5.2 | TC-A02, TC-A03, TC-A04 | **PASS** (local) |
+| FR-05 register | §2.3 | TC-C07–C10, TC-E03 | **PASS** (local) |
+| FR-06/07 confirm / reject | §2.3 | TC-C11, TC-C14, TC-E04 | **PASS** (local) |
+| FR-08 cancel | §2.3 | TC-C14, TC-C15 | **PASS** (local) |
+| FR-09/10 list / delist | §2.4 | TC-C17, TC-C18 | **PASS** (local) |
+| FR-11 fund | §2.4, §5.3 | TC-C19–C22, TC-E05 | **PASS** (local) |
+| FR-12 repay | §2.4 | TC-C23, TC-C24, TC-E06 | **PASS** (local) |
+| FR-13 default | §2.4 | TC-C26–C28, TC-E07 | **PASS** (local) |
+| FR-14 pause | §2.4, §2.6 | TC-C16, TC-C29, TC-E08 | **PASS** (local) |
+| FR-15 indexer | §3.2 | TC-A09 | **PASS** (local) |
+| FR-17 risk | §3.3 | TC-A11 | **PASS** (local) |
+| FR-18 metrics | API-12 | TC-A12 | **PASS** (local) |
+| FR-19 faucet | §2.5 | TC-C01, TC-C02, TC-F04 | **PASS** (local) |
+| SR-10 registry UENs | §2.3, ADR-002 | TC-C08 | **PASS** (local) |
+| M-01 / M-02 | §2.3, §2.6 | TC-S02–S05, TC-C31 | **PASS** (local; Sepolia NOT RUN) |
 
 ---
 
@@ -308,6 +320,13 @@ rate per task, the time per task, the SUS mean and SD, notable quotes, and the c
 | ID | Severity (S1–S4) | Found in | Description | Status | Fix commit |
 |---|---|---|---|---|---|
 | BUG-01 | S3 | UI port review | `LedgerStrip` placed a Financed invoice's head node on Listed (progress measured over five statuses, four drawn); inherited from the demo | Fixed | `3025e62` |
+| BUG-02 | S1 | TC-E03 | Supplier form compared the due date in unix seconds with `Date.now()` in milliseconds, so every registration was refused as "due date in the past" | Fixed | `f6ae47b` |
+| BUG-03 | S2 | TC-E03 | Drafts stored the normalised invoice number as the label; tables showed `E30001` for `E03-0001` | Fixed | `4c3dc6d` |
+| BUG-04 | S2 | TC-E04 | After a tx the pages read the index once, before the indexer's next poll, and kept the stale list until a reload | Fixed | `f6ae47b` |
+| BUG-05 | S3 | TC-E02 | Admin status badge kept showing Active after a suspend: its on-chain read never refetched | Fixed | `f6ae47b` |
+| BUG-06 | S3 | TC-E01 | Faucet card rendered wallet state during hydration (React #418) when the wallet reconnected early | Fixed | `f6ae47b` |
+| BUG-07 | S4 | TC-E01 | Session expiry timer fired at once for a JWT TTL beyond 24.8 days (`setTimeout` int32 overflow); the default TTL is 60 min | Fixed | `f6ae47b` |
+| BUG-08 | S4 | TC-E06 review | Invoice timeline listed the NFT `Transfer` and generic status-change events next to the lifecycle steps | Fixed | `f6ae47b` |
 
 ### 9.2 Known limitations (design-level, from PRD §8 and Tech Spec §8)
 
@@ -332,3 +351,6 @@ Not signed off. To be completed after P4 against the exit criteria in §1.3, wit
 - **2026-12-13**: Contract suite (TC-C02–TC-C32), coverage, gas and Slither results from `6133e35`; backend
   suite (TC-A01, TC-A03–TC-A19) from `70e1ce1` / `ca1a703`; TC-A15–TC-A19 added; §6.4 frontend logic
   (TC-F01–TC-F04) added with TC-F01/F02 measured at `0dde52a`.
+- **2026-12-13**: Scenario suite TC-S01–S08 and metrics M-01/02/03/05/07 from local runs; local end-to-end
+  results (TC-E01–E08) and the browser part of TC-F03 plus TC-F04 at `126d2bb`; BUG-02–BUG-08 found and fixed
+  during those runs; traceability matrix updated. Deployed and Sepolia cells stay `NOT RUN`.

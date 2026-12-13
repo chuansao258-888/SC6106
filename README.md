@@ -1,6 +1,6 @@
 # InvoiceChain
 
-Status: IN REVIEW (2026-12-12)
+Status: IMPLEMENTED (2026-12-13) — verified locally end to end; not yet deployed to Sepolia or Render.
 
 Enterprise invoice-finance DApp (SC6106 group project). A shared on-chain registry gives each SME receivable
 one canonical identity, so it **cannot be financed twice**. The buyer confirms each invoice from its own wallet,
@@ -15,6 +15,7 @@ Documentation: [PRD](docs/prd.md) (what and why) · [Tech Spec](docs/tech-spec.m
 | `contracts/` | Solidity 0.8.28, OpenZeppelin 5, Hardhat 3 (viem) |
 | `backend/` | Python 3.12, FastAPI, SQLAlchemy, web3.py, managed with `uv` |
 | `frontend/` | Next.js (App Router), wagmi, viem, Tailwind |
+| `e2e/` | Browser end-to-end suite (headless Chromium, `playwright-core`) |
 | `render.yaml` | Render Blueprint: API + web + Postgres |
 | `docs/` | Documentation tree (index below) |
 | `scripts/` | Repository tooling (`check_docs.py` doc lint) |
