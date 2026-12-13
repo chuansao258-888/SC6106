@@ -28,6 +28,10 @@ export function FaucetCard() {
   // null until mounted: Next 16 (cacheComponents) forbids Date.now() in the
   // prerender path, and the countdown only exists client-side anyway.
   const [now, setNow] = useState<number | null>(null);
+  // Claim time seen by this page (unix s). A load-balanced public RPC can
+  // answer the post-claim lastFaucet read from a node behind the claim block,
+  // which would offer a second claim that reverts with FaucetCooldown.
+  const [claimed, setClaimed] = useState<{ address: string; at: bigint } | null>(null);
 
   // keep the cooldown countdown moving without a refetch storm
   useEffect(() => {
@@ -62,8 +66,10 @@ export function FaucetCard() {
     query: { enabled: !!addrs && chainId === targetChain.id },
   });
 
+  const chainLast = (lastFaucet.data as bigint | undefined) ?? 0n;
+  const localLast = claimed && claimed.address === address ? claimed.at : 0n;
   const readyAt =
-    ((lastFaucet.data as bigint | undefined) ?? 0n) +
+    (chainLast > localLast ? chainLast : localLast) +
     ((cooldown.data as bigint | undefined) ?? FALLBACK_COOLDOWN_S);
   const remainingMs = now === null ? 0 : Number(readyAt) * 1000 - now;
   const onCooldown = isConnected && remainingMs > 0;
@@ -80,6 +86,7 @@ export function FaucetCard() {
       },
     ]);
     if (ok) {
+      if (address) setClaimed({ address, at: BigInt(Math.floor(Date.now() / 1000)) });
       await Promise.all([balance.refetch(), lastFaucet.refetch()]);
       setNow(Date.now());
     }
