@@ -2,7 +2,7 @@
 
 Status: IN REVIEW (2026-12-13). Contract, backend, frontend, end-to-end and scenario suites have run
 locally (latest at `126d2bb`); a first deployed (Sepolia + Render) end-to-end pass ran on 2026-12-13
-([acceptance-sepolia-run.md](acceptance-sepolia-run.md)); the Sepolia scenario run and user testing are `NOT RUN`.
+([acceptance-sepolia-run.md](acceptance-sepolia-run.md)); the Sepolia scenario run is `NOT RUN`, and user testing is out of scope ([PRD](prd.md) §2.3).
 
 > This document owns `TC-` and `BUG-` IDs. Requirements and metrics come from the [PRD](prd.md); designs and
 > threats from the [Tech Spec](tech-spec.md). Results are filled only from real runs, each tagged with commit,
@@ -20,7 +20,7 @@ locally (latest at `126d2bb`); a first deployed (Sepolia + Render) end-to-end pa
 | Backend API, auth, hashing, indexer | Load beyond prototype volume (> 10k invoices) |
 | Frontend P0 flows with MetaMask | Mobile browsers |
 | Scenario suite on Sepolia + Render | Formal verification |
-| User testing (SUS) | |
+| Scenario-based evaluation (the brief's validation route, [PRD](prd.md) §2.3) | User testing (SUS) and interviews ([PRD](prd.md) §2.3) |
 
 ### 1.2 Environment
 
@@ -57,13 +57,13 @@ locally (latest at `126d2bb`); a first deployed (Sepolia + Render) end-to-end pa
 | Backend (TC-A) | 29 | 28 (TC-A21 retired) | 28 | 0 | not measured |
 | End-to-end (TC-E) | 9 | 9 local; deployed 7 (2 in part) | 9 local; deployed 5 | 0 | — |
 | Scenarios (TC-S) | 10 | 10 local, 0 Sepolia | 10 | 0 | — |
-| User testing (TC-U) | 1 study | 0 | — | — | — |
+| User testing (TC-U) | 0 (out of scope, [PRD](prd.md) §2.3) | — | — | — | — |
 | Frontend UI (TC-UI) | 5 | 5 | 5 | 0 | — |
 | Frontend logic (TC-F) | 6 | 6 | 6 | 0 | — |
 
 Verdict: every local case passes; on the deployed stack TC-E03–E06, E08 and E09 pass, TC-E01 and TC-E02 ran
 in part and TC-E07 is open. Not signed off: exit criterion 4 needs M-02 on Sepolia, exit criterion 5 waits for
-the BUG-12 (S2) fix to be deployed and re-checked, and user testing is still open.
+the BUG-12 (S2) fix to be deployed and re-checked. User testing is out of scope ([PRD](prd.md) §2.3).
 
 ---
 
@@ -305,22 +305,17 @@ build in §4.1.
 |---|---|---|---|---|
 | M-01 duplicates rejected | undetectable | 100 % | 3 / 3 rejected (TC-S02–S04); Sepolia: 1 / 1 (TC-E03 deployed) | **PASS** |
 | M-02 unconfirmed invoices fundable | — | 0 % | 0 % (TC-S05) | **PASS** |
-| M-03 registration → funds | days–weeks (E6) | < 10 min | 4 s between the register and fund blocks (TC-S01, local chain); Sepolia: 7.9 min median, 2 manual samples | **PASS** (local and Sepolia) |
-| M-04 verification contacts | ≥ 1 (E6) | 0 | TBD (process comparison) | — |
+| M-03 registration → funds | days–weeks (assumed) | < 10 min | 4 s between the register and fund blocks (TC-S01, local chain); Sepolia: 7.9 min median, 2 manual samples | **PASS** (local and Sepolia) |
+| M-04 verification contacts | ≥ 1 (assumed) | 0 | not measured | out of scope ([PRD](prd.md) §2.3) |
 | M-05 lifecycle gas | — | < 610k | 601,946 (production build, TC-S01 path, §4.1); Sepolia: 2,875,559 reported, not judgeable (smart-account routing, record §5) | **PASS** (local) |
-| M-06 SUS | — | ≥ 70 | TBD | — |
+| M-06 SUS | — | ≥ 70 | not measured | out of scope ([PRD](prd.md) §2.3) |
 | M-07 transitions with events | — | 100 % | 5 / 5 (TC-S01); Sepolia: 2 / 2 invoices with events | **PASS** |
 
 ### 7.3 User testing (TC-U01)
 
-Plan: ≥ 5 participants (record profile: finance background yes/no, crypto experience yes/no). Each completes four
-tasks on the deployed app: register an invoice (supplier), confirm it (buyer), fund it (financier), and find the
-invoice timeline. Then the standard 10-item SUS questionnaire plus two open questions. Record the completion
-rate per task, the time per task, the SUS mean and SD, notable quotes, and the changes made as a result.
-
-| Participants | Task completion | SUS mean (SD) | Changes made |
-|---|---|---|---|
-| NOT RUN | | | |
+Retired 2026-12-13: user testing is out of scope for this release ([PRD](prd.md) §2.3). The brief's
+validation requirement is met by the scenario suite (§7.1) and the recorded acceptance passes
+([local](acceptance-wallet-run.md), [deployed](acceptance-sepolia-run.md)). M-06 is therefore not measured.
 
 ---
 
@@ -385,6 +380,9 @@ rate per task, the time per task, the SUS mean and SD, notable quotes, and the c
 Not signed off. To be completed after P4 against the exit criteria in §1.3, with the commit hash, date and verdict.
 
 ## 11. Change Log
+
+- **2026-12-13**: User testing (TC-U01) retired and M-04/M-06 marked out of scope, following the scope decision in
+  PRD §2.3; §1.1 scope, §2 summary and verdict aligned. No measured result changed.
 
 - **2026-12-13**: BUG-12–BUG-14 fixed and BUG-15 found and fixed on `feat/fix-live-bugs` (`d614822`, `eee087e`);
   frontend unit suite 49 passed. Deployed cells unchanged until the fix is deployed and re-run.

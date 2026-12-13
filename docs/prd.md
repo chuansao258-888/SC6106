@@ -1,6 +1,6 @@
 # InvoiceChain — Product Requirements
 
-Status: IN REVIEW (2026-12-12). Supersedes [`archive/requirements.md`](archive/requirements.md).
+Status: IN REVIEW (2026-12-13). Supersedes [`archive/requirements.md`](archive/requirements.md).
 
 > SC6106 Enterprise Financial DApp. This document owns the goal (`G-`), metric (`M-`), functional (`FR-`),
 > non-functional (`NFR-`), security (`SR-`) and usability (`UR-`) IDs. The [Tech Spec](tech-spec.md) says how
@@ -32,7 +32,7 @@ did not commit, and the financing gap widens.
 | E3 | The 2020 collapses of Singapore commodity traders (Hin Leong, Agritrade, ZenRock) involved receivables financed more than once and/or false trade documents, with multi-billion USD bank exposure | Judicial-management reports; Reuters, The Business Times, The Straits Times | News and court records | No |
 | E4 | Late payment is a widespread problem for Singapore SMEs | SBF National Business Survey; SME Centre statements; government statements on late payment | Survey | No |
 | E5 | Singapore law recognises electronic transferable records (MLETR), and the government backs digital trade documents | Electronic Transactions Act (amended 2021); IMDA TradeTrust | Legislation / programme | No |
-| E6 | Practitioners' current checks, cost and turnaround | 3–5 stakeholder interviews (template in §10) | Primary | Pending |
+| E6 | Practitioners' current checks, cost and turnaround | 3–5 stakeholder interviews (template in §10) | Primary | Not planned this release (§2.3) |
 
 Rule: an unverified row may motivate the design, but the report must not quote its number until the row says *Yes*
 and names the exact edition and page.
@@ -68,13 +68,15 @@ and adds programmable settlement. A production deployment would likely use a per
 |---|---|---|---|---|---|
 | G-1 | Make double financing impossible among participating financiers | **M-01** share of scripted duplicate attempts rejected | Undetectable across institutions | 100 % | Scenario suite TC-S02–S04 on Sepolia |
 | G-2 | Stop fictitious invoices from being financed | **M-02** share of unconfirmed invoices that can be funded | Depends on manual checks | 0 % | TC-S05 |
-| G-3 | Faster access to cash for SMEs | **M-03** time from invoice registration to funds received | Days to weeks (E6) | < 10 min in the demo | Block timestamps, TC-S01 |
-| G-4 | Remove manual buyer verification | **M-04** verification contacts per financed invoice | ≥ 1 call or letter (E6) | 0 | Process comparison |
+| G-3 | Faster access to cash for SMEs | **M-03** time from invoice registration to funds received | Days to weeks (assumed; not surveyed, §2.3) | < 10 min in the demo | Block timestamps, TC-S01 |
+| G-4 | Remove manual buyer verification | **M-04** verification contacts per financed invoice | ≥ 1 call or letter (assumed; not surveyed, §2.3) | 0 | Process comparison; not measured this release (§2.3) |
 | G-5 | Keep on-chain cost low | **M-05** gas per invoice lifecycle (register → repay) | n/a | < 610k gas in total | Gas report |
-| G-6 | Usable by non-crypto finance staff | **M-06** SUS score | n/a | ≥ 70 with ≥ 5 testers | Questionnaire |
+| G-6 | Usable by non-crypto finance staff | **M-06** SUS score | n/a | ≥ 70 with ≥ 5 testers | Questionnaire; not measured this release (§2.3) |
 | G-7 | Transparent audit trail | **M-07** share of lifecycle transitions with an on-chain event | Private logs | 100 % | Event coverage check, TC-S01 |
 
 ### 2.2 Non-goals (this release)
+
+- No stakeholder interviews and no user-testing study (§2.3).
 
 - No real fiat on/off-ramp and no real stablecoin. A testnet token, tSGD, stands in for money.
 - No real KYC/AML provider. An admin onboards participants manually.
@@ -82,6 +84,19 @@ and adds programmable settlement. A production deployment would likely use a per
 - No partial repayment, no secondary trading of financed invoices, no interest that accrues by tenor (fees are flat).
 - No automated credit decisions. The risk score is advisory only.
 - No mobile app. The web UI is responsive for desktop and tablet.
+
+### 2.3 Validation scope (2026-12-13, user decision)
+
+The project delivers the minimum the SC6106 brief requires. The brief asks for validation through
+"stakeholder feedback, user testing, scenario-based evaluation, or relevant datasets"; this release uses
+**scenario-based evaluation** only: the scenario suite in the [Test Report](test-report.md) §7.1, plus the
+recorded acceptance passes. As a result:
+
+- E6 (practitioner interviews) is not run. Baselines that would have come from it are marked *assumed* and
+  must not be presented as measured.
+- M-04 and M-06, and UR-06, are not measured this release. Their rows stay as targets for a later release.
+- Desk evidence E1–E5 is still required: the brief asks for credible evidence, so the report cites those
+  rows once each is verified.
 
 ---
 
@@ -247,7 +262,7 @@ declareDefault, pause, faucet, approve (the brief requires ≥ 2). Interacting c
 | UR-03 | Transaction progress: waiting for signature → pending (explorer link) → confirmed → indexed |
 | UR-04 | Wrong-network detection with a one-click switch to Sepolia |
 | UR-05 | Amounts shown in SGD format; dates in local time with the UTC due date on hover |
-| UR-06 | SUS ≥ 70 (M-06) |
+| UR-06 | SUS ≥ 70 (M-06); not measured this release (§2.3) |
 
 ---
 
@@ -306,11 +321,14 @@ Deadline: **to be confirmed**. The phases will be dated once it is known.
 ## 10. Open Questions
 
 1. Deadline and demo format (live or video)?
-2. Can 3–5 practitioners (SME finance staff, bankers) be interviewed for E6, or only student proxies?
+2. ~~Can 3–5 practitioners (SME finance staff, bankers) be interviewed for E6, or only student proxies?~~ —
+   answered 2026-12-13 (user): no interviews this release; validation is scenario-based (§2.3).
 3. ~~Grace period for the demo~~ — answered 2026-12-12: 7 days by default, a short value on a demo
    deployment (Tech Spec §2.4).
 
 ### Interview template (E6)
+
+Kept for a later release; not used in this one (§2.3).
 
 1. How do you finance, or assess, unpaid invoices today? How long does it take?
 2. How do you check that an invoice is genuine and not already financed?
@@ -319,6 +337,9 @@ Deadline: **to be confirmed**. The phases will be dated once it is known.
 5. What would stop you adopting it (regulation, privacy, integration, cost)?
 
 ## 11. Change Log
+
+- **2026-12-13 (user)**: Deliver only the brief's minimum. New §2.3: validation is scenario-based; E6 interviews,
+  M-04, M-06 and UR-06 are not measured this release; baselines that relied on E6 are marked assumed; §10 Q2 answered.
 
 - **2026-12-12**: FR-04 no longer lists `dataHash` and FR-05 names `InvalidTerms`, matching the Tech Spec;
   §10 Q3 answered (plan `docs/plans/mvp-delivery.md` R3, R4).
