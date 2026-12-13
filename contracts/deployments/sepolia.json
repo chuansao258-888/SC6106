@@ -1,0 +1,17 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "deployedAt": "2026-12-13",
+  "startBlock": 12328677,
+  "deployer": "0xBb24f5a547372468965D30BC6575b89f2754a4B1",
+  "verifier": "0x291bB3285de30cFCc7Ec776C755dB856A9018A32",
+  "admin": "0xdbf5cB33BE9aeBBd4b3b2283a2C553AA14595889",
+  "gracePeriodSeconds": 600,
+  "sourceVerified": false,
+  "contracts": {
+    "MockStablecoin": "0xe4CBc4B4D5371290F24D92C377eb40d12B13993c",
+    "ParticipantRegistry": "0xEB04f58Ba3A87F72F1d47Ae0bc0a9c28ceF6BB7f",
+    "InvoiceRegistry": "0x1598B5AD10E13410FAC52a8B7c82bF0C4a2Ed153",
+    "FinancingPool": "0x041838decff50FE024491FdfD5F85F8B71248c8c"
+  }
+}

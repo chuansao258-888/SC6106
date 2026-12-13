@@ -1,6 +1,7 @@
 # Contracts
 
-Status: IMPLEMENTED (2026-12-13) — tested locally; not yet deployed to Sepolia.
+Status: IMPLEMENTED (2026-12-13) — tested locally; deployed to Sepolia (`deployments/sepolia.json`),
+sources not yet verified on Etherscan.
 
 Solidity sources and tests for InvoiceChain. Solidity 0.8.28, OpenZeppelin 5,
 Hardhat 3 with the viem toolbox. The design is in
@@ -17,7 +18,11 @@ Hardhat 3 with the viem toolbox. The design is in
 | `contracts/test/` | Test-only Solidity: fuzz (`Split.t.sol`), invariant (`KeyInvariant.t.sol`) and a malicious token for the reentrancy case. |
 | `test/` | TypeScript tests, one per `TC-C` case; `helpers.ts` deploys through the ignition module. |
 | `ignition/modules/InvoiceChain.ts` | Deploys and wires the four contracts; `gracePeriod` parameter for demo deployments. |
+| `ignition/parameters/sepolia.json` | Sepolia deploy parameters: 600 s grace period, separate verifier wallet. |
+| `ignition/deployments/chain-11155111/` | Ignition journal and addresses of the Sepolia deployment. |
+| `deployments/sepolia.json` | Deployment record: addresses, start block, deployer, verifier, admin. |
 | `scripts/export-abi.ts` | Writes the ABIs to `backend/app/abi/` and `frontend/src/lib/abi.ts`. Run after any contract change. |
+| `scripts/sepolia-handover.ts` | After a Sepolia deploy: funds the verifier and grants admin/pauser roles to the operator wallet. Idempotent. |
 
 ## Commands
 

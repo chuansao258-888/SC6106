@@ -520,7 +520,9 @@ sequenceDiagram
 | `SEPOLIA_RPC_URL`, `SEPOLIA_PRIVATE_KEY`, `ETHERSCAN_API_KEY` | contract deploy (Hardhat keystore) | — | yes, never committed |
 
 Deployed addresses and start block are written to `contracts/deployments/sepolia.json` (committed after the
-real deploy). The ABIs for the backend (`backend/app/abi/`) and frontend (`frontend/src/lib/abi.ts`) are
+real deploy). After the ignition deploy, `contracts/scripts/sepolia-handover.ts` grants `DEFAULT_ADMIN_ROLE`,
+`KYC_ADMIN_ROLE` and `PAUSER_ROLE` to the operator's own wallet, so the deployer key never enters the UI;
+the deployer keeps its roles. The ABIs for the backend (`backend/app/abi/`) and frontend (`frontend/src/lib/abi.ts`) are
 generated from the build artifacts by `contracts/scripts/export-abi.ts`; addresses reach both apps through the
 environment variables above.
 
@@ -581,3 +583,4 @@ recorded in NFR-04 and in the Test Report environment section.
 - **2026-12-13**: §2.2 self-serve roles: `verify` (verifier) and `addRole` (the wallet) replace `onboard`;
   supplier/buyer need a company identity. §4 API-04 removed, API-03 extended, API-13 and API-14 added; §7.2
   `VERIFIER_PRIVATE_KEY` ([plan](plans/self-serve-roles.md)).
+- **2026-12-13**: §7.2 records the Sepolia deployment and the admin hand-over to the operator wallet.

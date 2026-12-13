@@ -1,6 +1,7 @@
 # InvoiceChain
 
-Status: IMPLEMENTED (2026-12-13) — verified locally end to end; not yet deployed to Sepolia or Render.
+Status: IMPLEMENTED (2026-12-13) — verified locally end to end; contracts deployed to Sepolia
+(`contracts/deployments/sepolia.json`); Render not yet deployed.
 
 Enterprise invoice-finance DApp (SC6106 group project). A shared on-chain registry gives each SME receivable
 one canonical identity, so it **cannot be financed twice**. The buyer confirms each invoice from its own wallet,
@@ -106,23 +107,23 @@ The scenario suite (TC-S01–TC-S08) runs against any deployed chain:
 
 ### Sepolia contracts
 
-Secrets go into the Hardhat keystore (the config reads them with `configVariable`); never put them in
-a committed file. From `contracts/`:
+The live deployment is recorded in `contracts/deployments/sepolia.json` (addresses, start block, roles)
+and `contracts/ignition/deployments/chain-11155111/` (the ignition journal). To redeploy, put the
+secrets in the Hardhat keystore (`npx hardhat keystore set <NAME>`) or the untracked `contracts/.env`
+(load it into the shell); the config reads them with `configVariable`. From `contracts/`:
 
 ```bash
-npx hardhat keystore set SEPOLIA_RPC_URL
-npx hardhat keystore set SEPOLIA_PRIVATE_KEY
-npx hardhat keystore set ETHERSCAN_API_KEY
-
 npx hardhat ignition deploy ignition/modules/InvoiceChain.ts --network sepolia \
-  --parameters '{"InvoiceChainModule":{"gracePeriod":600}}'
+  --build-profile production --parameters ignition/parameters/sepolia.json
+node scripts/sepolia-handover.ts <adminAddress> <verifierAddress>
 ```
 
-`gracePeriod: 600` (seconds) lets a default be declared live in a demo; drop the `--parameters` flag
-to keep the 7-day default. Add `"verifier":"0x…"` to the parameters to give the verifier role to a separate
-wallet (the deployer always gets it); that wallet's key becomes the API's `VERIFIER_PRIVATE_KEY` on Render. Add `--verify` to publish sources to Etherscan. After the deploy succeeds,
-write the four addresses and the deployment block to `contracts/deployments/sepolia.json` and commit
-it. Do this only after a real deploy.
+`ignition/parameters/sepolia.json` sets `gracePeriod: 600` (seconds), so a default can be declared live
+in a demo, and gives the verifier role to a separate wallet (the deployer always gets it); that wallet's
+key becomes the API's `VERIFIER_PRIVATE_KEY` on Render. The hand-over script funds the verifier with gas
+and grants the admin and pauser roles to the operator's MetaMask address, so the throwaway deployer key is
+never needed in the UI. Public RPCs lag on the pending nonce: when ignition stops with `HHE10412`, rerun the
+same command and it resumes. Add `--verify` (with `ETHERSCAN_API_KEY`) to publish sources to Etherscan.
 
 ### Render
 

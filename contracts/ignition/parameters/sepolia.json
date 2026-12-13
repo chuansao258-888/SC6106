@@ -1,0 +1,6 @@
+{
+  "InvoiceChainModule": {
+    "gracePeriod": 600,
+    "verifier": "0x291bB3285de30cFCc7Ec776C755dB856A9018A32"
+  }
+}

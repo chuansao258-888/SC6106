@@ -27,8 +27,8 @@ locally (latest at `126d2bb`); the deployed (Sepolia + Render) runs and user tes
 |---|---|
 | Commit under test | `126d2bb` (local runs); each result names its own commit |
 | Local chain | Hardhat 3.25.0 simulated network (EDR), chain 31337 |
-| Test network | Sepolia 11155111 · addresses: *not deployed yet* |
-| Contract addresses / explorer | *pending P1*: `contracts/deployments/sepolia.json` |
+| Test network | Sepolia 11155111 · deployed 2026-12-13, start block 12328677 |
+| Contract addresses / explorer | [`contracts/deployments/sepolia.json`](../contracts/deployments/sepolia.json) · <https://sepolia.etherscan.io> (sources not verified) |
 | Frontend URL | *pending P4* |
 | API URL | *pending P4* |
 | Toolchain | solc 0.8.28 · Node 24.13.1 · Python 3.12 (uv) · pytest · Next.js 16.5.1 |
@@ -393,3 +393,4 @@ Not signed off. To be completed after P4 against the exit criteria in §1.3, wit
 - **2026-12-13**: Self-serve roles: TC-C03–C06 and TC-C33 reworded for `verify`/`addRole`, TC-C37 and TC-A25–A29,
   TC-F06 added, TC-A21 retired with its endpoint, TC-E02 and TC-E09 rewritten for `/account`; e2e 13/13 and
   scenarios 10/10 at `fd5ef88`; lifecycle gas 601,946.
+- **2026-12-13**: §1.2 environment records the Sepolia contract deployment; deployed-run cells stay `NOT RUN`.

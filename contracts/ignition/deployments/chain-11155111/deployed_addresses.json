@@ -1,0 +1,6 @@
+{
+  "InvoiceChainModule#MockStablecoin": "0xe4CBc4B4D5371290F24D92C377eb40d12B13993c",
+  "InvoiceChainModule#ParticipantRegistry": "0xEB04f58Ba3A87F72F1d47Ae0bc0a9c28ceF6BB7f",
+  "InvoiceChainModule#InvoiceRegistry": "0x1598B5AD10E13410FAC52a8B7c82bF0C4a2Ed153",
+  "InvoiceChainModule#FinancingPool": "0x041838decff50FE024491FdfD5F85F8B71248c8c"
+}
