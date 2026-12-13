@@ -43,7 +43,7 @@ that is also the profile a deployment uses.
 `hardhat.config.ts` reads `SEPOLIA_RPC_URL`, `SEPOLIA_PRIVATE_KEY` and
 `ETHERSCAN_API_KEY` with `configVariable`. Set them in the Hardhat keystore
 (`npx hardhat keystore set <NAME>`) or an untracked `contracts/.env`; never
-commit credentials. Deployment steps are in the root README.
+commit credentials. Deployment steps are in the [developer guide](../docs/developer-guide.md#10-deployment).
 
 ## Traceability
 
