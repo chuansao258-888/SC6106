@@ -125,25 +125,14 @@ export function ConnectWallet() {
           )}
 
           <div className="mx-3 border-t border-gborder" />
-          {session.status === "signedIn" && (
-            <button
-              type="button"
-              role="menuitem"
-              className="mt-1 w-full rounded-lg px-3 py-2 text-left text-sm text-gtext2 transition-colors hover:bg-galt"
-              onClick={() => {
-                setOpen(false);
-                session.signOut();
-              }}
-            >
-              Sign out
-            </button>
-          )}
           <button
             type="button"
             role="menuitem"
             className="mt-1 w-full rounded-lg px-3 py-2 text-left text-sm text-gerror transition-colors hover:bg-gerror/10"
             onClick={() => {
+              // one action leaves both: the stored session and the wallet connection
               setOpen(false);
+              session.signOut();
               disconnect();
             }}
           >
