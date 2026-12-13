@@ -290,7 +290,8 @@ const WRONG_NETWORK: MessagePair = {
 
 interface WalkNode {
   name?: string;
-  data?: { name?: string; args?: readonly unknown[] };
+  // viem's ContractFunctionRevertedError decodes to data.errorName (LB-02b); data.name kept for other shapes
+  data?: { name?: string; errorName?: string; args?: readonly unknown[] };
   cause?: unknown;
   shortMessage?: string;
   message?: string;
@@ -311,6 +312,7 @@ export function messageFor(error: unknown): MessagePair {
     seen.add(cur);
     const e = cur as WalkNode;
     if (e.data?.name && revertMessages[e.data.name]) return expand(e.data.name, e.data.args);
+    if (e.data?.errorName && revertMessages[e.data.errorName]) return expand(e.data.errorName, e.data.args);
     if (e.name === "UserRejectedRequestError") return CANCELLED;
     if (e.name === "ChainMismatchError") return WRONG_NETWORK;
     if (e.name && revertMessages[e.name]) return expand(e.name, (e as { args?: readonly unknown[] }).args);

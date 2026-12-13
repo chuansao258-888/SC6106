@@ -55,6 +55,38 @@ test("LB-02 an EnforcedPause revert returns the paused message", async () => {
   assert.equal(msg?.title, revertMessages.EnforcedPause.title);
 });
 
+test("LB-02a a later step is simulated at the given block number", async () => {
+  const client = fakeClient();
+  await preflightWrite(client, ACCOUNT, STEP, 123n);
+  assert.equal(client.calls.length, 1);
+  assert.equal(client.calls[0].blockNumber, 123n);
+});
+
+test("LB-02a without a block number the simulation uses latest", async () => {
+  const client = fakeClient();
+  await preflightWrite(client, ACCOUNT, STEP);
+  assert.equal(client.calls.length, 1);
+  const params = client.calls[0];
+  assert.ok(!("blockNumber" in params) || params.blockNumber === undefined);
+});
+
+test("LB-02a a network error that is not a revert lets the write proceed", async () => {
+  const client = fakeClient({ name: "HttpRequestError", message: "fetch failed" });
+  assert.equal(await preflightWrite(client, ACCOUNT, STEP), null);
+});
+
+test("LB-02a a revert reported only as text still blocks", async () => {
+  const client = fakeClient({
+    name: "CallExecutionError",
+    message: "execution reverted: custom error 'SameParty()'",
+  });
+  const msg = await preflightWrite(client, ACCOUNT, STEP);
+  assert.deepEqual(msg, {
+    title: revertMessages.SameParty.title,
+    detail: revertMessages.SameParty.detail,
+  });
+});
+
 test("LB-02 the simulation receives the account, address, function and args of the step", async () => {
   const client = fakeClient();
   await preflightWrite(client, ACCOUNT, STEP);
@@ -66,4 +98,19 @@ test("LB-02 the simulation receives the account, address, function and args of t
   assert.equal(params.functionName, STEP.functionName);
   assert.deepEqual(params.args, STEP.args);
   assert.equal(params.value, STEP.value);
+});
+
+test("LB-02b viem's decoded revert (data.errorName) gets the plain message", async () => {
+  // shape observed from viem simulateContract against Sepolia (2026-12-13)
+  const viemError = {
+    name: "ContractFunctionExecutionError",
+    shortMessage: 'The contract function "register" reverted.',
+    cause: {
+      name: "ContractFunctionRevertedError",
+      data: { abiItem: { type: "error", name: "SameParty", inputs: [] }, args: [], errorName: "SameParty" },
+      cause: { name: "CallExecutionError", shortMessage: "Execution reverted for an unknown reason." },
+    },
+  };
+  const msg = await preflightWrite(fakeClient(viemError), ACCOUNT, STEP);
+  assert.deepEqual(msg, { title: revertMessages.SameParty.title, detail: revertMessages.SameParty.detail });
 });
