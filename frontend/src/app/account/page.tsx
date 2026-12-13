@@ -21,14 +21,12 @@ import { participantRegistryAbi } from "@/lib/abi";
 import { addressesSafe, explorerTxUrl, targetChain } from "@/lib/contracts";
 import { getMe, verifyIdentity } from "@/lib/endpoints";
 import { messageFor, type MessagePair } from "@/lib/errors";
-import { roleChoices, type IdentityKind } from "@/lib/account";
+import { normalizeUenInput, roleChoices, type IdentityKind } from "@/lib/account";
 import { parseVerifyRoles, type BusinessRole } from "@/lib/roles";
 import { useSession } from "@/lib/session";
 import { ROLE_ENUM, type MeProfile, type VerificationResult } from "@/lib/types";
 import { useHydrated } from "@/lib/useHydrated";
 import { pollState } from "@/lib/terms";
-
-const UEN_INPUT = /^\d{8}[A-Z]$/;
 
 const ROLE_LABEL: Record<BusinessRole, string> = {
   supplier: "Supplier",
@@ -276,15 +274,20 @@ function VerifyForm({
 
   const submit = async () => {
     if (!name.trim()) return setError({ title: "Name is required", detail: "Enter the name this identity will be registered under." });
-    if (kind === "company" && !UEN_INPUT.test(uen))
-      return setError({ title: "UEN must be 8 digits + a letter", detail: "Format: 201523411K." });
+    // LB-01: accept exactly what the backend accepts; send the normalised value.
+    const normalizedUen = kind === "company" ? normalizeUenInput(uen) : null;
+    if (kind === "company" && !normalizedUen)
+      return setError({
+        title: "UEN format not recognised",
+        detail: "Use 8 digits + a letter (53123456K), 9 digits + a letter (201523411K), or T/S/R + 2 digits + 2 letters + 4 digits + a letter (T09LL0001B).",
+      });
     setError(null);
     setBusy(true);
     try {
       const res = await verifyIdentity({
         kind,
         name: name.trim(),
-        ...(kind === "company" ? { uen } : {}),
+        ...(kind === "company" && normalizedUen ? { uen: normalizedUen } : {}),
       });
       setResult({ uen: res.uen, txHash: res.txHash });
       onDone(res);

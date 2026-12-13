@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useAccount } from "wagmi";
 
 import { useSession } from "@/lib/session";
+import { withArticle } from "@/lib/format";
 import { canOpen, type DashboardRole } from "@/lib/roles";
 import { useHydrated } from "@/lib/useHydrated";
 
@@ -44,7 +45,7 @@ export function HeaderNav() {
                 t.account
                   ? "Sign in to choose your roles"
                   : roles.length === 0
-                    ? `Sign in as a ${t.who} to open this`
+                    ? `Sign in as ${withArticle(t.who)} to open this`
                     : `Only for ${t.who} accounts`
               }
               className={`${TAB_CLS} cursor-default text-gneutral/60`}

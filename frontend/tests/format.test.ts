@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { duration, fmtDate, shortAddr, sgd, utcLabel } from "../src/lib/format.ts";
+import { duration, fmtDate, shortAddr, sgd, utcLabel, withArticle } from "../src/lib/format.ts";
+
+test("LB-03 picks an before vowels and a before consonants", () => {
+  assert.equal(withArticle("admin"), "an admin");
+  assert.equal(withArticle("supplier"), "a supplier");
+  assert.equal(withArticle("buyer"), "a buyer");
+  assert.equal(withArticle("financier"), "a financier");
+});
 
 test("TC-FMT sgd formats cents as SGD with grouping (UR-05)", () => {
   assert.equal(sgd(123456n), "S$1,234.56");
