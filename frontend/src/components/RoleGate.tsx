@@ -67,7 +67,7 @@ export function RoleGate({
       <Gate
         kicker="Access"
         title="Sign in to open the dashboard"
-        desc="One SIWE signature proves this wallet — the role behind your name comes from the participant registry."
+        desc="Sign one message in MetaMask to prove the wallet is yours; your role comes from the participant register."
       >
         <Btn
           disabled={session.status === "signingIn"}

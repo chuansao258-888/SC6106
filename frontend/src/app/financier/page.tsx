@@ -140,9 +140,9 @@ function FinancierWorkspace() {
   return (
     <main className={PAGE_SHELL}>
       <PageHead
-        kicker="FR-16 · financier dashboard"
+        kicker="Financier dashboard"
         title="Marketplace"
-        desc="Confirmed invoices listed by suppliers. Risk grade is computed from the buyer's on-chain record (FR-17) — advisory only: funding is your decision."
+        desc="Confirmed invoices listed by suppliers. The buyer's risk grade is advisory; funding is your decision."
       />
 
       {listingsQ.isError && (
@@ -206,10 +206,10 @@ function FinancierWorkspace() {
                     disabled={busy || duePassed || short > 0}
                     title={
                       duePassed
-                        ? "Past due — the pool refuses funding (InvoiceOverdue)"
+                        ? "The due date has passed, so this invoice can no longer be funded."
                         : short > 0
-                          ? `Your tSGD balance is ${sgd(short)} short of the advance (FR-11)`
-                          : `Approve ${sgd(advance)}, then fund (FR-11)`
+                          ? `Your tSGD balance is ${sgd(short)} short of the advance`
+                          : `Approve ${sgd(advance)}, then fund`
                     }
                     onClick={() => void fund(i)}
                   >
@@ -259,11 +259,11 @@ function FinancierWorkspace() {
                 {shown.listing
                   ? sgd(advanceOf(shown) + feeCents(shown.amountCents, shown.listing.feeBps))
                   : "—"}{" "}
-                on repayment (flat fee, ADR-004).
+                on repayment (flat fee).
               </p>
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-gneutral">
-                  Risk score · FR-17
+                  Risk score
                 </p>
                 <div className="mt-1.5 flex items-center gap-2">
                   <GradePill risk={shown.risk} />
@@ -282,7 +282,7 @@ function FinancierWorkspace() {
                 </ul>
                 {shown.risk.limitedHistory && (
                   <p className="mt-2 rounded-md bg-gwarning/10 px-2.5 py-1.5 text-[12px] text-gwarning">
-                    Limited history — the buyer has too few settled invoices for a firm grade (FR-17).
+                    Limited history — the buyer has too few settled invoices for a firm grade.
                   </p>
                 )}
               </div>
@@ -303,7 +303,7 @@ function FinancierWorkspace() {
         <p className="mb-3 text-[13px] text-gtext2">
           Declare default opens once the due day plus the grace period
           {graceSeconds === null ? " (loading the on-chain value…)" : ` of ${duration(Number(graceSeconds) * 1000)}`}{" "}
-          has passed (FR-13); recovery itself happens off-chain.
+          has passed; recoveries are arranged separately.
         </p>
         <InvoiceTable
           rows={portfolio}
@@ -392,8 +392,8 @@ function DefaultButton({
       disabled={busy || !unlocked}
       title={
         unlocked
-          ? "Mark the position defaulted after due + grace; the buyer's default count rises (FR-13)"
-          : `Available ${label} · ${duration(availableAt - now)} left of grace (FR-13)`
+          ? "Mark the position defaulted after the due date and grace period"
+          : `Available ${label} · ${duration(availableAt - now)} left of grace period`
       }
       onClick={onRun}
     >

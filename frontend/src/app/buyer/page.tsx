@@ -147,7 +147,7 @@ function BuyerWorkspace() {
   return (
     <main className={PAGE_SHELL}>
       <PageHead
-        kicker="FR-16 · buyer dashboard"
+        kicker="Buyer dashboard"
         title="Your payables"
         desc="Confirm trades you recognise — your signature is what makes an invoice financeable. Repay the face value once it is financed."
       />
@@ -202,11 +202,11 @@ function BuyerWorkspace() {
                     tone="outline"
                     disabled={busy}
                     onClick={() => setRejectRow(i)}
-                    title="The key is released; the invoice can never be financed (X2)"
+                    title="Rejecting this invoice prevents it from being financed."
                   >
                     Reject
                   </Btn>
-                  <Btn disabled={busy} onClick={() => void confirm(i)} title="Signs the debt from your wallet (FR-06)">
+                  <Btn disabled={busy} onClick={() => void confirm(i)} title="Confirm this invoice with your wallet">
                     Confirm
                   </Btn>
                 </>
@@ -255,8 +255,8 @@ function BuyerWorkspace() {
                   disabled={busy || short > 0}
                   title={
                     short > 0
-                      ? `Your tSGD balance is ${sgd(short)} short of the face value (FR-12)`
-                      : "Approve, then repay: financier receives advance + fee, the supplier the rest (FR-12)"
+                      ? `Your tSGD balance is ${sgd(short)} short of the face value`
+                      : "Approve, then repay the financier's advance and fee; the supplier receives the rest"
                   }
                   onClick={() => void repay(i)}
                 >

@@ -100,7 +100,7 @@ function AdminWorkspace() {
 
   const onboard = async () => {
     if (!addrs) return;
-    if (!draft.name.trim()) return setFormError({ title: "Name is required", detail: "It labels the register row; only the UEN hash goes on chain (SR-05)." });
+    if (!draft.name.trim()) return setFormError({ title: "Name is required", detail: "Enter the participant's name." });
     if (!UEN_INPUT.test(draft.uen)) return setFormError({ title: "UEN must be 8 digits + a letter", detail: "Format: 201523411K." });
     if (!isAddress(draft.address.trim())) return setFormError({ title: "Wallet address is not valid", detail: "Paste the participant's 0x address." });
     setFormError(null);
@@ -202,14 +202,14 @@ function AdminWorkspace() {
   return (
     <main className={PAGE_SHELL}>
       <PageHead
-        kicker="FR-16 · operator console"
+        kicker="Operator console"
         title="Participants"
-        desc="Who may register, confirm and finance — and the emergency switch that stops the registry while repayment stays open (X6)."
+        desc="Manage who may register, confirm and finance, and pause activity while keeping repayments open."
       />
 
       <section className="mb-10 flex flex-wrap items-start justify-between gap-4 rounded-xl border border-gborder bg-gsurface p-5">
         <div>
-          <h2 className="text-base">Emergency pause · FR-14</h2>
+          <h2 className="text-base">Emergency pause</h2>
           <p className="mt-1 max-w-prose text-[13px] text-gtext2">
             Pausing closes register, list and fund on both registries. Repayment stays open so buyers are
             never forced into default.
@@ -224,7 +224,7 @@ function AdminWorkspace() {
           disabled={busy || readingPause || !onTarget}
           title={
             !onTarget
-              ? `Switch MetaMask to ${targetChain.name} first (UR-04)`
+              ? `Switch MetaMask to ${targetChain.name} first`
               : readingPause
                 ? "Reading the current pause state from the chain…"
                 : bothPaused
@@ -238,7 +238,7 @@ function AdminWorkspace() {
       </section>
 
       <section className="mb-10">
-        <h2 className="mb-3 text-base">Onboard participant · FR-02</h2>
+        <h2 className="mb-3 text-base">Onboard participant</h2>
         <form
           className="rounded-xl border border-gborder bg-gsurface p-6"
           onSubmit={(e) => {
@@ -266,7 +266,7 @@ function AdminWorkspace() {
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-gborder pt-4">
             <span className="text-xs text-gneutral">
-              The profile is stored off-chain first; only the UEN hash reaches the contract (SR-05, SR-10).
+              Name and UEN stay off-chain; only a hash of the UEN is recorded on chain.
             </span>
             <Btn type="submit" disabled={busy || !onTarget}>
               Add &amp; sign
@@ -316,8 +316,8 @@ function AdminWorkspace() {
                         {active ? "Active" : "Suspended"}
                       </span>
                       {chain !== null && chain !== p.active && (
-                        <span className="ml-2 text-[11px] text-gneutral" title="The indexer has not caught up with the chain yet (NFR-03)">
-                          index stale
+                        <span className="ml-2 text-[11px] text-gneutral" title="New activity can take up to 30 seconds to appear.">
+                          updating
                         </span>
                       )}
                     </td>
@@ -329,7 +329,7 @@ function AdminWorkspace() {
                           !onTarget
                             ? `Switch MetaMask to ${targetChain.name} first`
                             : active
-                              ? "A suspended wallet cannot register, confirm, list or fund (SR-01)"
+                              ? "A suspended wallet cannot register, confirm, list or fund"
                               : "Restore this wallet's role"
                         }
                         onClick={() => void setActive(p, !active)}
@@ -343,8 +343,7 @@ function AdminWorkspace() {
               {rows.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-12 text-center text-sm text-gtext2">
-                    No participants yet. Onboard the first one above — sign-in resolves a role only from this
-                    register (FR-02).
+                    No participants yet. Add the first participant above.
                   </td>
                 </tr>
               )}

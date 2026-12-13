@@ -104,8 +104,7 @@ export function FaucetCard() {
       <div className="mt-5">
         {!addrs ? (
           <p className="text-sm text-gerror">
-            Contracts are not configured — set NEXT_PUBLIC_CONTRACT_ADDRESSES (see
-            .env.example).
+            This deployment has no contract addresses configured.
           </p>
         ) : !isConnected ? (
           <p className="text-sm text-gtext2">Connect MetaMask to claim test tokens.</p>

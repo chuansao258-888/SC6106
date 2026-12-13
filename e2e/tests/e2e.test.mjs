@@ -509,7 +509,7 @@ async function emptyAndPopulatedPasses(phase) {
         // the empty invoice page asks the API for an id that does not exist; the
         // browser logs that 404 even though the page handles it
         const missing = target.path === "/invoice/999999";
-        if (missing) await page.getByText("Invoice not found in the index").waitFor({ timeout: 10_000 });
+        if (missing) await page.getByText("Invoice not found", { exact: true }).waitFor({ timeout: 10_000 });
         const bad = filterConsole(errors, missing ? ["status of 404"] : []);
         assert.deepEqual(bad, [], `${target.path} @${width} ${phase}: console errors`);
         if (width === 768) {

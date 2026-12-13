@@ -45,7 +45,7 @@ export function PdfButton({
         tone={tone}
         className={className}
         disabled={busy}
-        title={busy ? "Loading the document…" : "Open the invoice PDF (parties only, SR-05)"}
+        title={busy ? "Loading the document…" : "Open the invoice PDF (available to the parties and their financier)"}
         onClick={() => void open()}
       >
         {busy ? "Opening…" : label}

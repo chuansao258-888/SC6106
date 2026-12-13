@@ -143,19 +143,19 @@ function SupplierWorkspace() {
     setFlow({ stage: "preparing", error: null });
     setRegistered(null);
 
-    if (!form.pdf) return fail({ title: "Attach the invoice PDF", detail: "The document anchors the invoice key (SR-09)." });
-    if (form.pdf.size > PDF_MAX_BYTES) return fail({ title: "PDF is larger than 5 MB", detail: "Export a smaller scan; the API rejects uploads above 5 MB (SR-09)." });
+    if (!form.pdf) return fail({ title: "Attach the invoice PDF", detail: "Upload the invoice as a PDF." });
+    if (form.pdf.size > PDF_MAX_BYTES) return fail({ title: "PDF is larger than 5 MB", detail: "Upload a PDF smaller than 5 MB." });
     if (!isAddress(form.buyer.trim())) return fail({ title: "Buyer is not a wallet address", detail: "Paste the buyer's onboarded 0x address (it comes from the admin register)." });
     const cents = centsFromSgd(form.amount);
     if (cents === null || cents <= 0) return fail({ title: "Amount is not an SGD value", detail: "Enter the face value in dollars with up to 2 cents decimals, e.g. 184500.00." });
     const dateError = termsDateError(form.issueDate, form.dueDate, Date.now());
     if (dateError === "incomplete") return fail({ title: "Dates are incomplete", detail: "Pick both the issue and the due date." });
-    if (dateError === "duePast") return fail({ title: "Due date must be in the future", detail: "The chain refuses past terms (InvalidTerms, FR-05)." });
-    if (dateError === "issueFuture") return fail({ title: "Issue date is in the future", detail: "Use the date the invoice was raised, not a planned one (FR-05)." });
+    if (dateError === "duePast") return fail({ title: "Due date must be in the future", detail: "Choose a future due date." });
+    if (dateError === "issueFuture") return fail({ title: "Issue date is in the future", detail: "Use the date the invoice was raised, not a planned one." });
 
     const bytes = new Uint8Array(await form.pdf.arrayBuffer());
     if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
-      return fail({ title: "That file is not a PDF", detail: "The magic bytes do not say %PDF. Export the invoice as PDF and re-upload (SR-09)." });
+      return fail({ title: "That file is not a PDF", detail: "Export the invoice as PDF and upload it again." });
     }
 
     const fd = new FormData();
@@ -178,8 +178,8 @@ function SupplierWorkspace() {
     const localDocHash = docHash(bytes);
     if (localNoHash !== prepared.invoiceNoHash || localDocHash !== prepared.docHash) {
       return fail({
-        title: "Hash mismatch — nothing was registered",
-        detail: "Your browser computed a different invoice-number or document hash than the API. Recheck the invoice number and the file, then prepare again.",
+        title: "Invoice details could not be verified",
+        detail: "Check the invoice number and PDF, then prepare the invoice again.",
       });
     }
 
@@ -224,13 +224,13 @@ function SupplierWorkspace() {
   return (
     <main className={PAGE_SHELL}>
       <PageHead
-        kicker="FR-16 · supplier dashboard"
+        kicker="Supplier dashboard"
         title="My invoices"
         desc="Every receivable you have registered, with the buyer's confirmation and financing progress."
         right={
           <Btn
             disabled={!addrs || tx.active}
-            title={!addrs ? "Contracts are not configured (see .env.example)" : undefined}
+            title={!addrs ? "This deployment has no contract addresses configured." : undefined}
             onClick={() => {
               setForm(form === null ? emptyForm() : null);
               setFlow({ stage: "idle", error: null });
@@ -265,7 +265,7 @@ function SupplierWorkspace() {
             void submitNew();
           }}
         >
-          <h2 className="mb-4 text-base">Prepare invoice · FR-04</h2>
+          <h2 className="mb-4 text-base">Prepare invoice</h2>
           <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
             <Field label="Invoice number" htmlFor="n-no">
               <input id="n-no" required className={inputCls} placeholder="HS-2026-125" value={form.invoiceNo} onChange={(e) => setForm({ ...form, invoiceNo: e.target.value })} />
@@ -287,8 +287,7 @@ function SupplierWorkspace() {
             </Field>
           </div>
           <p className="mt-3 text-xs text-gtext2">
-            The PDF and the invoice number are hashed in your browser and in the API; both must match before the
-            register transaction is offered. Invoice-number matching is normalised: HS-2026-119 ≡ hs 2026 119.
+            The same invoice number cannot be registered twice, even if it is typed in a different format.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-gborder pt-4">
             <span className="min-w-0 text-xs text-gneutral">
@@ -317,7 +316,7 @@ function SupplierWorkspace() {
             tone="success"
             msg={{
               title: `Invoice #${registered} is registered`,
-              detail: "Minted to your wallet and now awaiting the buyer's confirmation (FR-06).",
+              detail: "Registered to your wallet and awaiting the buyer's confirmation.",
             }}
           />
         </div>
@@ -406,10 +405,10 @@ function RowActions({
     case "Registered":
       return (
         <>
-          <Btn tone="outline" disabled={busy} onClick={onCancel} title="Cancel before the buyer confirms (FR-08)">
+          <Btn tone="outline" disabled={busy} onClick={onCancel} title="Cancel before the buyer confirms">
             Cancel
           </Btn>
-          <Btn tone="outline" disabled title="List becomes available once the buyer confirms (FR-09)">
+          <Btn tone="outline" disabled title="List once the buyer confirms">
             List
           </Btn>
         </>
@@ -417,13 +416,13 @@ function RowActions({
     case "Confirmed":
       return (
         <>
-          <Btn tone="outline" disabled={busy} onClick={onCancel} title="Cancel a confirmed, unlisted invoice (FR-08)">
+          <Btn tone="outline" disabled={busy} onClick={onCancel} title="Cancel a confirmed, unlisted invoice">
             Cancel
           </Btn>
           <Btn
             tone="outline"
             disabled={busy || duePassed}
-            title={duePassed ? "The due date has passed, so the chain refuses listing (InvoiceOverdue)" : "List for financing with advance and fee (FR-09)"}
+            title={duePassed ? "The due date has passed, so this invoice can no longer be listed." : "List for financing with an advance and fee"}
             onClick={onList}
           >
             List
@@ -433,8 +432,8 @@ function RowActions({
     case "Listed":
       return (
         <>
-          <span className="self-center text-[11px] text-gneutral">Awaiting a financier (FR-11)</span>
-          <Btn tone="outline" disabled={busy} onClick={onDelist} title="Withdraw the unfunded listing (FR-10)">
+          <span className="self-center text-[11px] text-gneutral">Awaiting a financier</span>
+          <Btn tone="outline" disabled={busy} onClick={onDelist} title="Withdraw the unfunded listing">
             Delist
           </Btn>
         </>
@@ -442,10 +441,10 @@ function RowActions({
     case "Financed":
       return (
         <>
-          <Btn tone="outline" disabled title="Funded invoices are repaid by the buyer (FR-12)">
+          <Btn tone="outline" disabled title="The buyer repays funded invoices">
             Cancel
           </Btn>
-          <Btn tone="outline" disabled title="Only unfunded listings can be withdrawn (FR-10)">
+          <Btn tone="outline" disabled title="Only unfunded listings can be withdrawn">
             Delist
           </Btn>
         </>
@@ -479,7 +478,7 @@ function ListForm({
   return (
     <div className="mb-5 rounded-xl border border-gborder bg-gsurface p-6">
       <h2 className="text-base">
-        List {invoice.invoiceNo ?? `#${invoice.tokenId}`} for financing · FR-09
+        List {invoice.invoiceNo ?? `#${invoice.tokenId}`} for financing
       </h2>
       <p className="mt-1 text-[13px] text-gtext2">
         Face value {sgd(invoice.amountCents)} · due{" "}
@@ -517,7 +516,7 @@ function ListForm({
         </div>
       </div>
       <p className="mt-3 text-xs text-gneutral">
-        Advance + fee must stay within 100% and the advance above 0 (FR-09); the chain reverts InvalidTerms otherwise.
+        Advance and fee together must stay within 100%, and the advance must be above 0.
       </p>
     </div>
   );

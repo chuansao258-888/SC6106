@@ -73,7 +73,7 @@ export function useTx(): UseTxResult {
     async (txSteps, opts) => {
       if (!publicClient) {
         setError({
-          title: "No RPC connection",
+          title: "No network connection",
           detail: "The app cannot reach the chain. Check the network configuration and retry.",
         });
         setActive(true);

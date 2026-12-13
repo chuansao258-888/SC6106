@@ -139,7 +139,7 @@ export function TxDialog({
                 {phase === 3
                   ? "Done — the ledger updated."
                   : lagged
-                    ? "Confirmed on chain, the index is catching up."
+                    ? "Confirmed on chain; the page will update shortly."
                     : "Done on chain."}
               </span>
               {onClose && <Btn onClick={onClose}>Done</Btn>}

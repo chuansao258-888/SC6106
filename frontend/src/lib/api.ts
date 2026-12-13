@@ -26,7 +26,7 @@ function apiUrl(path: string): string {
   // Full member expression: Next.js only inlines literal process.env.NEXT_PUBLIC_* paths.
   const origin = process.env.NEXT_PUBLIC_API_URL;
   if (!origin) {
-    throw new ApiError("CONFIG", "NEXT_PUBLIC_API_URL is not set (see frontend/.env.example).", 0);
+    throw new ApiError("CONFIG", "This deployment has no service address configured.", 0);
   }
   return `${origin.replace(/\/+$/, "")}/api/v1${path}`;
 }

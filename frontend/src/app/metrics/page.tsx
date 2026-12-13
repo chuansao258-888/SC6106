@@ -54,16 +54,16 @@ export default function MetricsPage() {
           label: "Transitions with events",
           tag: `M-07 · ${m.m07.withEvents}/${m.m07.invoices} invoices`,
         },
-        { value: sgd(m.volumeCents), label: "Financed volume (advances)", tag: "FR-11 · on-chain tSGD" },
+        { value: sgd(m.volumeCents), label: "Financed volume (advances)", tag: "tSGD advances" },
         {
           value: m.defaultRate === null ? "—" : pct(m.defaultRate),
           label: "Default rate",
-          tag: `X5 · financed → defaulted`,
+          tag: "Financed invoices that defaulted",
         },
         {
           value: m.indexer.lagSeconds === null ? "—" : `${Math.round(m.indexer.lagSeconds)} s`,
-          label: "Indexer lag behind head",
-          tag: m.indexer.lagSeconds === null ? `NFR-03 · ${NO_DATA}` : "NFR-03 · target ≤ 30 s",
+          label: "Sync lag",
+          tag: m.indexer.lagSeconds === null ? NO_DATA : "target ≤ 30 s",
         },
       ]
     : [];
@@ -74,9 +74,9 @@ export default function MetricsPage() {
   return (
     <main className={PAGE_SHELL}>
       <PageHead
-        kicker="FR-18 · programme metrics"
+        kicker="Programme metrics"
         title="Registry health"
-        desc="Live values from the indexed chain — the same numbers the scenario suite reports (G-1, G-3, G-5, G-7)."
+        desc="Live programme and registry health measures."
         right={
           <div className="flex items-center gap-3">
             {m && (
@@ -107,9 +107,9 @@ export default function MetricsPage() {
           </div>
 
           <section className="mt-10">
-            <h2 className="mb-1 text-base">Gas per transaction (M-05)</h2>
+            <h2 className="mb-1 text-base">Gas per transaction</h2>
             <p className="mb-4 text-[13px] text-gtext2">
-              Median gas per lifecycle write, from indexed receipts (NFR-01 caps: register ≤ 250k · fund ≤ 200k ·
+              Median gas per lifecycle transaction (targets: register ≤ 250k · fund ≤ 200k ·
               repay ≤ 150k).
             </p>
             <div className="rounded-xl border border-gborder bg-gsurface p-6">
@@ -146,7 +146,7 @@ export default function MetricsPage() {
 
           <section className="mt-10 grid gap-5 md:grid-cols-2">
             <div className="rounded-xl border border-gborder bg-gsurface p-6">
-              <h2 className="text-base">Duplicate defence (M-01)</h2>
+              <h2 className="text-base">Duplicate invoice attempts</h2>
               <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
                 <KV k="Attempts" v={String(m.m01.attempts)} />
                 <KV k="Rejected" v={String(m.m01.rejected)} />
@@ -155,7 +155,7 @@ export default function MetricsPage() {
               </dl>
             </div>
             <div className="rounded-xl border border-gborder bg-gsurface p-6">
-              <h2 className="text-base">Indexer</h2>
+              <h2 className="text-base">Registry sync</h2>
               <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
                 <KV k="Last block" v={m.indexer.lastBlock.toLocaleString("en-US")} />
                 <KV
@@ -173,8 +173,7 @@ export default function MetricsPage() {
 
           {m.m03.medianMinutes === null && m.m05.lifecycleGas === null && m.m01.attempts === 0 && (
             <p className="mt-8 text-xs text-gneutral">
-              The registry is empty — register, confirm and fund an invoice and these tiles fill from real
-              transactions (FR-15).
+              The registry is empty. Register, confirm and fund an invoice to populate these measures.
             </p>
           )}
         </>

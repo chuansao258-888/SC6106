@@ -143,8 +143,8 @@ export function InvoiceDetail({ id }: { id: string }) {
         <div className="mb-6">
           <MessageBlock
             msg={{
-              title: "Invoice not found in the index",
-              detail: `${messageFor(eventsQ.error).title} It may have been registered moments ago — the indexer lands within 30 s (NFR-03).`,
+              title: "Invoice not found",
+              detail: `${messageFor(eventsQ.error).title} New activity can take up to 30 seconds to appear.`,
             }}
           />
         </div>
@@ -202,7 +202,7 @@ export function InvoiceDetail({ id }: { id: string }) {
             <div className="text-sm">
               <p className="font-medium">{header.invoiceNo ?? `#${tokenId}`}.pdf</p>
               <p className="text-[13px] text-gtext2">
-                Stored off-chain behind authorisation (SR-05) · magic bytes verified at upload
+                Only the parties and their financier can open this document.
               </p>
             </div>
             <span className="ml-auto">
@@ -210,7 +210,7 @@ export function InvoiceDetail({ id }: { id: string }) {
                 <PdfButton tokenId={tokenId} label="Open document" />
               ) : (
                 <span className="text-[12px] text-gneutral">
-                  {signedIn ? "Only the parties and their financier can open this." : "Sign in — parties only (API-09)."}
+                  {signedIn ? "Only the parties and their financier can open this." : "Sign in to open this document."}
                 </span>
               )}
             </span>
@@ -220,7 +220,7 @@ export function InvoiceDetail({ id }: { id: string }) {
         <aside>
           <h2 className="mb-3 text-base">Events</h2>
           {events.length === 0 && !eventsQ.isLoading && !eventsQ.isError && (
-            <p className="text-sm text-gtext2">No events yet — the indexer may still be catching up (NFR-03).</p>
+            <p className="text-sm text-gtext2">No events yet. New activity can take up to 30 seconds to appear.</p>
           )}
           <ol className="space-y-4 border-l border-gborder pl-5">
             {/* lifecycle steps only; the NFT Transfer and the generic status-change event repeat them */}

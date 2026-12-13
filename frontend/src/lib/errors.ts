@@ -106,7 +106,7 @@ export const revertMessages: Record<string, MessagePair & { dynamic?: boolean }>
   },
   ZeroAddress: {
     title: "Missing address",
-    detail: "A required address field was left empty (zero address). Fill it in and retry.",
+    detail: "A required address field was left empty. Fill it in and retry.",
   },
   // InvoiceRegistry (OZ ERC721 + AccessControl + Pause + own errors)
   DuplicateInvoice: {
@@ -132,11 +132,11 @@ export const revertMessages: Record<string, MessagePair & { dynamic?: boolean }>
   },
   ERC721InvalidOwner: {
     title: "Invalid token owner",
-    detail: "A receivable token cannot be owned by the zero address. Report this as a bug if it persists.",
+    detail: "This receivable has no valid owner. Report this as a bug if it persists.",
   },
   ERC721InvalidReceiver: {
     title: "Invalid receivable receiver",
-    detail: "The transfer target cannot receive an ERC-721 token. Check the destination address and retry.",
+    detail: "The transfer target cannot hold this receivable. Check the destination address and retry.",
   },
   ERC721InvalidSender: {
     title: "Invalid receivable sender",
@@ -199,15 +199,15 @@ export const revertMessages: Record<string, MessagePair & { dynamic?: boolean }>
   InvoiceOverdue: {
     dynamic: true,
     title: "Invoice is overdue",
-    detail: "The due date has passed, so this invoice can no longer be listed or funded. The supplier can mark it repaid or the financier can declare default.",
+    detail: "The due date has passed, so this invoice can no longer be listed or funded. The buyer can still repay it, or the financier can declare default.",
   },
   NotTokenHolder: {
     title: "Receivable not held",
     detail: "Only the wallet that holds this receivable token can act on the listing. Sign in with that wallet.",
   },
   ReentrancyGuardReentrantCall: {
-    title: "Re-entrant call blocked",
-    detail: "The contract's re-entrancy guard refused a nested call. Retry once; if it persists, report this as a bug.",
+    title: "Transaction refused",
+    detail: "The contract refused a nested call. Retry once; if it persists, report this as a bug.",
   },
   SafeERC20FailedOperation: {
     title: "Token transfer failed",
@@ -231,11 +231,11 @@ export const apiMessages: Record<string, MessagePair> = {
   },
   NONCE_EXPIRED: {
     title: "Sign-in request expired",
-    detail: "The sign-in nonce timed out (5 minutes). Press Sign in again.",
+    detail: "The sign-in request timed out after 5 minutes. Press Sign in again.",
   },
   WRONG_CHAIN: {
     title: "Signed for the wrong network",
-    detail: "The sign-in message was signed on another chain. Switch MetaMask to the target network, then sign in again.",
+    detail: "The sign-in message was signed on another network. Switch MetaMask to the target network, then sign in again.",
   },
   INVALID_SIGNATURE: {
     title: "Signature rejected",
