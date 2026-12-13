@@ -354,3 +354,5 @@ Not signed off. To be completed after P4 against the exit criteria in §1.3, wit
 - **2026-12-13**: Scenario suite TC-S01–S08 and metrics M-01/02/03/05/07 from local runs; local end-to-end
   results (TC-E01–E08) and the browser part of TC-F03 plus TC-F04 at `126d2bb`; BUG-02–BUG-08 found and fixed
   during those runs; traceability matrix updated. Deployed and Sepolia cells stay `NOT RUN`.
+- **2026-12-13**: After the UI copy cleanup at `bfe97fa` the local end-to-end suite was re-run: `12 pass, 0 fail`;
+  frontend unit suite 26 passed. No result cell changed.
