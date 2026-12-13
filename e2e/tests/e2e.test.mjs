@@ -451,9 +451,9 @@ describe("E1 local end to end", () => {
   test("TC-F04 landing page: connect, sign in, faucet tx, balance, cooldown", { timeout: 180_000 }, async () => {
     const { context, page, errors } = await openPage(browser, accounts[ACCT.outsider]);
     try {
+      // one click on the landing page connects and signs in
       await connect(page, accounts[ACCT.outsider]);
       await page.locator('button[aria-haspopup="menu"]').click();
-      await page.getByRole("menu").getByRole("button", { name: "Sign in" }).click();
       await page.getByRole("menu").getByText("none", { exact: true }).waitFor({ timeout: 20_000 });
       await page.keyboard.press("Escape");
       await shot(page, "TC-F04-menu", 1440);
@@ -463,6 +463,10 @@ describe("E1 local end to end", () => {
       await page.getByText("S$1,000,000.00").waitFor({ timeout: 30_000 });
       await page.getByText(/Next claim in/).waitFor({ timeout: 60_000 });
       await shot(page, "TC-F04", 1440);
+
+      // switching accounts in the wallet signs the new account in without a click
+      await page.evaluate((a) => window.__e2e.setAccount(a), accounts[ACCT.supplier]);
+      await page.getByRole("navigation").getByRole("link", { name: "Supplier" }).waitFor({ timeout: 20_000 });
       assert.deepEqual(filterConsole(errors), []);
     } finally {
       await context.close();

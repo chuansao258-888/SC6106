@@ -31,6 +31,26 @@ export async function attachWallet(page, rpcUrl, initialAccount = null) {
       }
     };
     let account = readStored() ?? initial;
+    // Like MetaMask, accounts are shared only after the site asked once
+    // (eth_requestAccounts); the approval is remembered per origin.
+    const AUTH_KEY = "__e2eAuthorized";
+    const readAuthorized = () => {
+      try {
+        return localStorage.getItem(AUTH_KEY) === "1";
+      } catch {
+        return false;
+      }
+    };
+    const writeAuthorized = (value) => {
+      try {
+        if (value) localStorage.setItem(AUTH_KEY, "1");
+        else localStorage.removeItem(AUTH_KEY);
+      } catch {
+        // about:blank has no storage
+      }
+    };
+    let authorized = readAuthorized();
+    const visible = () => (authorized && account !== null ? [account] : []);
     let chainOverride = null;
     let realChainId = null;
 
@@ -56,8 +76,13 @@ export async function attachWallet(page, rpcUrl, initialAccount = null) {
     const request = async ({ method, params }) => {
       switch (method) {
         case "eth_requestAccounts":
+          if (account !== null) {
+            authorized = true;
+            writeAuthorized(true);
+          }
+          return visible();
         case "eth_accounts":
-          return account === null ? [] : [account];
+          return visible();
         case "eth_chainId":
           return chainOverride ?? (await getRealChainId());
         case "wallet_switchEthereumChain": {
@@ -71,6 +96,8 @@ export async function attachWallet(page, rpcUrl, initialAccount = null) {
         case "wallet_requestPermissions":
           return [{ parentCapability: "eth_accounts" }];
         case "wallet_revokePermissions":
+          authorized = false;
+          writeAuthorized(false);
           return null;
         default:
           return callNode(method, params);
@@ -130,7 +157,7 @@ export async function attachWallet(page, rpcUrl, initialAccount = null) {
         } catch {
           // about:blank has no storage
         }
-        emit("accountsChanged", next === null ? [] : [next]);
+        if (authorized) emit("accountsChanged", visible());
       },
       async setChainOverride(hexOrNull) {
         chainOverride = hexOrNull;

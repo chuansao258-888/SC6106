@@ -55,7 +55,7 @@ export function RoleGate({
       <Gate
         kicker="Access"
         title={`${label} needs a wallet`}
-        desc="Connect MetaMask, sign in, and this page will show your workspace."
+        desc="Connect and sign in with MetaMask to see your workspace."
       >
         <ConnectWallet />
       </Gate>

@@ -16,7 +16,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useAccount, useSignMessage } from "wagmi";
+import { useAccount, useConnect, useSignMessage } from "wagmi";
 
 import { apiRequest, registerTokenProvider } from "@/lib/api";
 import { targetChain } from "@/lib/contracts";
@@ -41,6 +41,9 @@ interface SessionContextValue {
   status: SessionStatus;
   error: MessagePair | null;
   signIn: () => Promise<void>;
+  /** Connects MetaMask if needed, then asks for the sign-in signature. */
+  connectAndSignIn: () => Promise<void>;
+  connecting: boolean;
   signOut: () => void;
 }
 
@@ -101,6 +104,7 @@ function tokenExpiry(token: string): number {
 export function SessionProvider({ children }: { children: ReactNode }) {
   const { address, isConnected } = useAccount();
   const { signMessageAsync } = useSignMessage();
+  const { connectAsync, connectors, isPending: connecting } = useConnect();
   const hydrated = useHydrated();
   // Session captured by this browser tab's sign-in; address changes fall back
   // to the per-address localStorage read, which drops foreign sessions.
@@ -140,8 +144,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => registerTokenProvider(null);
   }, []);
 
-  const signIn = useCallback(async () => {
-    if (!address) return;
+  const signInAs = useCallback(async (address: Address) => {
     setSigningIn(true);
     setError(null);
     try {
@@ -161,7 +164,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         // Tech Spec §5.1: the server checks the message expiry alongside the nonce.
         expirationTime: new Date(Date.now() + 5 * 60 * 1000),
       });
-      const signature = await signMessageAsync({ message });
+      const signature = await signMessageAsync({ message, account: address });
       const verified = await apiRequest<{ token: string; address: Address; role: string }>(
         "/auth/verify",
         { method: "POST", body: { message, signature }, auth: false },
@@ -182,7 +185,44 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } finally {
       setSigningIn(false);
     }
-  }, [address, signMessageAsync]);
+  }, [signMessageAsync]);
+
+  const signIn = useCallback(async () => {
+    if (address) await signInAs(address);
+  }, [address, signInAs]);
+
+  const connectAndSignIn = useCallback(async () => {
+    setError(null);
+    let account = address;
+    if (!isConnected || !account) {
+      try {
+        const res = await connectAsync({ connector: connectors[0] });
+        account = res.accounts[0];
+      } catch (e) {
+        setError(messageFor(e));
+        return;
+      }
+    }
+    if (account && !loadStored(account)) await signInAs(account);
+  }, [address, isConnected, connectAsync, connectors, signInAs]);
+
+  // Switching accounts in MetaMask while signed in asks the new account to sign
+  // straight away. Nothing is requested on page load or after a sign-out.
+  const prevAddress = useRef<Address | undefined>(undefined);
+  const signedInAs = useRef<string | null>(null);
+  useEffect(() => {
+    const prev = prevAddress.current;
+    prevAddress.current = address;
+    if (!hydrated || !address || !prev || prev.toLowerCase() === address.toLowerCase()) return;
+    if (signedInAs.current !== prev.toLowerCase()) return;
+    if (loadStored(address)) return;
+    // a quick second switch cancels the first request
+    const t = setTimeout(() => void signInAs(address), 0);
+    return () => clearTimeout(t);
+  }, [address, hydrated, signInAs]);
+  useEffect(() => {
+    signedInAs.current = session ? session.address.toLowerCase() : null;
+  }, [session]);
 
   const signOut = useCallback(() => {
     if (address) localStorage.removeItem(storageKey(address));
@@ -209,9 +249,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       status,
       error,
       signIn,
+      connectAndSignIn,
+      connecting,
       signOut,
     }),
-    [session, status, error, signIn, signOut],
+    [session, status, error, signIn, connectAndSignIn, connecting, signOut],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

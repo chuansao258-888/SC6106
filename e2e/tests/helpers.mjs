@@ -127,14 +127,16 @@ export async function connect(page, account) {
   const pill = page.locator('button[aria-haspopup="menu"]');
   await pill.waitFor({ state: "visible", timeout: 3_000 }).catch(async () => {
     // no restored connection: click the header button (the hero shows the same label)
-    await page.getByRole("navigation").getByRole("button", { name: "Connect MetaMask" }).click();
+    await page.getByRole("navigation").getByRole("button", { name: "Connect & sign in" }).click();
     await pill.waitFor({ state: "visible", timeout: 20_000 });
   });
 }
 
 export async function signIn(page, role) {
   await page.locator('button[aria-haspopup="menu"]').click();
-  await page.getByRole("menu").getByRole("button", { name: "Sign in", exact: true }).click();
+  // the connect button already signs in; a restored connection still needs the click
+  const button = page.getByRole("menu").getByRole("button", { name: "Sign in", exact: true });
+  if (await button.isVisible().catch(() => false)) await button.click();
   if (role) {
     await page.getByRole("menu").getByText(role, { exact: true }).waitFor({ state: "visible", timeout: 20_000 });
   }

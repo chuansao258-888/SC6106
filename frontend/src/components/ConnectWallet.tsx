@@ -12,7 +12,7 @@ import { useHydrated } from "@/lib/useHydrated";
 
 export function ConnectWallet() {
   const { address, chain, isConnected } = useAccount();
-  const { connect, connectors, isPending } = useConnect();
+  const { connectors } = useConnect();
   const { disconnect } = useDisconnect();
   const session = useSession();
   // an already-authorized wallet connects before hydration; rendering that state
@@ -40,10 +40,10 @@ export function ConnectWallet() {
   if (!hydrated || !isConnected) {
     return (
       <Btn
-        onClick={() => connect({ connector: connectors[0] })}
-        disabled={isPending || connectors.length === 0}
+        onClick={() => void session.connectAndSignIn()}
+        disabled={session.connecting || connectors.length === 0}
       >
-        {isPending ? "Connecting…" : "Connect MetaMask"}
+        {session.connecting ? "Connecting…" : "Connect & sign in"}
       </Btn>
     );
   }
