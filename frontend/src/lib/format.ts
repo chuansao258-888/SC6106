@@ -10,6 +10,11 @@ export function sgd(cents: bigint | number): string {
   return `${sign}S$${whole}.${frac}`;
 }
 
+/** "an admin" / "a supplier" (LB-03); only vowel-initial words take "an". */
+export function withArticle(word: string): string {
+  return /^[aeiou]/i.test(word) ? `an ${word}` : `a ${word}`;
+}
+
 export function shortAddr(address?: string | null): string {
   if (!address) return "";
   return `${address.slice(0, 6)}…${address.slice(-4)}`;

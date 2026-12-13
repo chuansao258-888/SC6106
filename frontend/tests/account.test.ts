@@ -1,8 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { roleChoices } from "../src/lib/account.ts";
+import { normalizeUenInput, roleChoices } from "../src/lib/account.ts";
 import type { Role } from "../src/lib/roles.ts";
+
+test("LB-01 accepts 8-digit, 9-digit and T/S/R UENs, trimmed and upper-cased", () => {
+  assert.equal(normalizeUenInput("53123456K"), "53123456K");
+  assert.equal(normalizeUenInput("201912345K"), "201912345K");
+  assert.equal(normalizeUenInput(" 201523411k "), "201523411K");
+  assert.equal(normalizeUenInput("T09LL0001B"), "T09LL0001B");
+});
+
+test("LB-01 rejects malformed UENs", () => {
+  for (const bad of ["", "1234567K", "2019123456K", "201912345", "ABCDEFGHI"]) {
+    assert.equal(normalizeUenInput(bad), null, bad);
+  }
+});
 
 test("SS-F01 a company with no roles can add all three", () => {
   assert.deepEqual(roleChoices("company", []), [

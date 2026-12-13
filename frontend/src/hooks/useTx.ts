@@ -5,10 +5,11 @@
 
 import { useCallback, useRef, useState } from "react";
 import type { Abi, Address, Hex, TransactionReceipt } from "viem";
-import { usePublicClient, useWriteContract } from "wagmi";
+import { useAccount, usePublicClient, useWriteContract } from "wagmi";
 
 import type { TxPhase } from "@/components/ui/TxDialog";
 import { messageFor, type MessagePair } from "@/lib/errors";
+import { preflightWrite } from "@/lib/preflight";
 
 export interface TxStep {
   label: string;
@@ -47,6 +48,7 @@ export interface UseTxResult {
 export function useTx(): UseTxResult {
   const { writeContractAsync } = useWriteContract();
   const publicClient = usePublicClient();
+  const connectedAddress = useAccount().address;
   const [phase, setPhase] = useState<TxPhase | null>(null);
   const [hash, setHash] = useState<Hex | null>(null);
   const [error, setError] = useState<MessagePair | null>(null);
@@ -96,6 +98,21 @@ export function useTx(): UseTxResult {
         setStepIndex(i);
         setPhase(0);
         try {
+          // LB-02: a step that would revert is caught here, before MetaMask opens.
+          if (connectedAddress) {
+            const blocked = await preflightWrite(publicClient, connectedAddress, {
+              to: step.to,
+              abi: step.abi,
+              functionName: step.functionName,
+              args: step.args ?? [],
+              value: step.value,
+            });
+            if (stale()) return false;
+            if (blocked) {
+              setError(blocked);
+              return false;
+            }
+          }
           const txHash = await writeContractAsync({
             address: step.to,
             abi: step.abi,
@@ -145,7 +162,7 @@ export function useTx(): UseTxResult {
       setFinished(true);
       return true;
     },
-    [publicClient, writeContractAsync],
+    [connectedAddress, publicClient, writeContractAsync],
   );
 
   return { active, phase, hash, error, steps, stepIndex, finished, lagged, run, reset };
