@@ -46,6 +46,32 @@ async function fillRegisterForm(page, { invoiceNo, buyer, amount, dueOffsetDays,
   await page.getByRole("button", { name: "Prepare & register" }).click();
 }
 
+// A participant onboards itself on /account: verify the identity, then add each role.
+async function selfServe(browser, account, { kind, name, uen = null, roles }) {
+  const { context, page, errors } = await openPage(browser, account);
+  try {
+    await connectAndSignIn(page, account, "none");
+    await page.goto(`${WEB}/account`, { waitUntil: "domcontentloaded" });
+    if (kind === "individual") await page.getByRole("button", { name: "Individual", exact: true }).click();
+    await page.locator("#v-name").fill(name);
+    if (uen) await page.locator("#v-uen").fill(uen);
+    await page.getByRole("button", { name: "Verify", exact: true }).click();
+    await page.getByText(kind === "company" ? "Company verified" : "Identity verified").waitFor({ timeout: 60_000 });
+    if (kind === "individual") {
+      assert.equal(await page.getByText("Needs a company identity").count(), 2, "supplier and buyer need a company");
+    }
+    for (const role of roles) {
+      await page.getByTitle(`Adds ${role} to this wallet`).click();
+      assert.match(await completeTxDialog(page), /Done/);
+    }
+    await page.getByText("Added", { exact: true }).nth(roles.length - 1).waitFor({ timeout: 60_000 });
+    await shot(page, `account-${name.replace(/\W+/g, "-")}`, 1440);
+    assert.deepEqual(filterConsole(errors), []);
+  } finally {
+    await context.close();
+  }
+}
+
 async function registerInvoiceViaUi(browser, invoiceNo, buyerAddr, amount, dueOffsetDays, label) {
   const { context, page } = await openPage(browser, accounts[ACCT.supplier]);
   try {
@@ -185,28 +211,18 @@ describe("E1 local end to end", () => {
     await emptyAndPopulatedPasses("empty");
   });
 
-  test("TC-E02 admin onboards, suspends and reactivates participants on /admin", { timeout: 180_000 }, async () => {
+  test("TC-E02 participants verify and pick their roles; admin suspends and reactivates", { timeout: 300_000 }, async () => {
+    await selfServe(browser, accounts[ACCT.e02Supplier], { kind: "company", name: "E02 Supply Pte", uen: "88000001A", roles: ["Supplier"] });
+    await selfServe(browser, accounts[ACCT.e02Buyer], { kind: "company", name: "E02 Buy Pte", uen: "88000002A", roles: ["Buyer"] });
+    await selfServe(browser, accounts[ACCT.e02Financier], { kind: "individual", name: "E02 Lim", roles: ["Financier"] });
+
     const { context, page, errors } = await openPage(browser, accounts[ACCT.admin]);
     try {
       await connectAndSignIn(page, accounts[ACCT.admin], "admin");
       await page.goto(`${WEB}/admin`, { waitUntil: "domcontentloaded" });
-
-      const roster = [
-        ["E02 Supply Pte", "88000001A", accounts[ACCT.e02Supplier], "Supplier"],
-        ["E02 Buy Pte", "88000002A", accounts[ACCT.e02Buyer], "Buyer"],
-        ["E02 Fin Pte", "88000003A", accounts[ACCT.e02Financier], "Financier"],
-      ];
-      for (const [name, uen, addr, role] of roster) {
-        await page.locator("#p-name").fill(name);
-        await page.locator("#p-role").selectOption(role.toLowerCase());
-        await page.locator("#p-uen").fill(uen);
-        await page.locator("#p-addr").fill(addr);
-        await page.getByRole("button", { name: "Add & sign" }).click();
-        await completeTxDialog(page);
-        await page.locator("tr").filter({ hasText: uen }).getByText("Active").first()
-          .waitFor({ timeout: 60_000 });
+      for (const text of ["88000001A", "88000002A", "E02 Lim"]) {
+        await page.locator("tr").filter({ hasText: text }).getByText("Active").first().waitFor({ timeout: 60_000 });
       }
-
       const row = page.locator("tr").filter({ hasText: "88000001A" }).first();
       await row.getByRole("button", { name: "Suspend" }).click();
       await completeTxDialog(page);
@@ -465,26 +481,9 @@ describe("E1 local end to end", () => {
 
   test("TC-E09 one wallet as supplier, buyer and financier; its own invoice is refused", { timeout: 240_000 }, async () => {
     const wallet = accounts[ACCT.multiRole];
-    const uen = "88000009M";
-    {
-      const { context, page } = await openPage(browser, accounts[ACCT.admin]);
-      try {
-        await connectAndSignIn(page, accounts[ACCT.admin], "admin");
-        await page.goto(`${WEB}/admin`, { waitUntil: "domcontentloaded" });
-        for (const role of ["supplier", "buyer", "financier"]) {
-          await page.locator("#p-name").fill("E09 Trading Pte");
-          await page.locator("#p-role").selectOption(role);
-          await page.locator("#p-uen").fill(uen);
-          await page.locator("#p-addr").fill(wallet);
-          await page.getByRole("button", { name: "Add & sign" }).click();
-          assert.match(await completeTxDialog(page), /Done/);
-        }
-        await page.locator("tr").filter({ hasText: uen }).nth(2).waitFor({ timeout: 60_000 });
-        assert.equal(await page.locator("tr").filter({ hasText: uen }).count(), 3);
-      } finally {
-        await context.close();
-      }
-    }
+    await selfServe(browser, wallet, {
+      kind: "company", name: "E09 Trading Pte", uen: "88000009M", roles: ["Supplier", "Buyer", "Financier"],
+    });
 
     const { context, page, errors } = await openPage(browser, wallet);
     try {

@@ -23,9 +23,10 @@ export const ACCT = {
 
 // Precomputed constants (the e2e package has no crypto deps):
 // keccak256 of the function signatures and of the fixed UEN literals used to
-// onboard the main cast directly on chain in TC-E01's setup.
+// verify and add roles for the main cast directly on chain in TC-E01's setup.
 export const SEL = {
-  onboard: "0xfdc0bc9a", // onboard(address,uint8,bytes32)
+  verify: "0x0dd5ee1b", // verify(address,bytes32)
+  addRole: "0x4f61b30d", // addRole(uint8)
   balanceOf: "0x70a08231", // balanceOf(address)
   faucet: "0xde5f72fd", // faucet()
 };
@@ -94,8 +95,11 @@ export async function faucet(tokenAddr, who) {
   await sendTx(who, tokenAddr, SEL.faucet);
 }
 
-export async function onboard(registryAddr, adminAddr, who, roleNum, uenHashHex) {
-  await sendTx(adminAddr, registryAddr, calldata(SEL.onboard, who, roleNum, uenHashHex));
+// The deployer holds the verifier role on a local deployment; the wallet then adds
+// its own role, as a participant does from the account page.
+export async function onboard(registryAddr, verifierAddr, who, roleNum, uenHashHex) {
+  await sendTx(verifierAddr, registryAddr, calldata(SEL.verify, who, uenHashHex));
+  await sendTx(who, registryAddr, calldata(SEL.addRole, roleNum));
 }
 
 // --- browser-side flows -------------------------------------------------------

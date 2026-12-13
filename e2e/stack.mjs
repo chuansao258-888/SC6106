@@ -191,6 +191,16 @@ function localEnvLines() {
   return lines;
 }
 
+// The local deployer holds VERIFIER_ROLE, so the API signs verify() with its key.
+// Hardhat prints its public test keys at startup; read it from that log at run
+// time instead of keeping any key in the repository.
+function deployerKey() {
+  const text = fs.readFileSync(path.join(artifactsDir, "hardhat-node.log"), "utf8");
+  const match = /Account #0:[^\n]*\r?\nPrivate Key:\s*(0x[0-9a-fA-F]{64})/.exec(text);
+  if (!match) throw new Error("hardhat-node.log does not list account #0's key");
+  return match[1];
+}
+
 function writeEnvFiles(env) {
   const backendEnv = [
     `DATABASE_URL=postgresql://invoicechain:invoicechain@localhost:5432/${DB_NAME}`,
@@ -205,6 +215,7 @@ function writeEnvFiles(env) {
     // TC-E7 advances the chain clock by up to two days and pins the page clock
     // with it; a session signed before that jump must still be valid after.
     "JWT_TTL_MINUTES=43200",
+    `VERIFIER_PRIVATE_KEY=${deployerKey()}`,
     "",
   ].join("\n");
   const frontendEnv = [
