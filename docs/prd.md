@@ -232,7 +232,7 @@ declareDefault, pause, faucet, approve (the brief requires ≥ 2). Interacting c
 | SR-03 | Admin emergency pause; repayment is never blocked |
 | SR-04 | Explicit state machine; invalid transitions revert with custom errors |
 | SR-05 | No personal or commercial detail on-chain: only hashes, addresses, amount and due date. PDFs are stored off-chain behind authorisation (PDPA data minimisation) |
-| SR-06 | Users sign every transaction in MetaMask; the backend never holds user keys. Deployer key only in local keystore / CI secrets |
+| SR-06 | Users sign every transaction in MetaMask; the backend never holds user keys. Deployer key only in local keystore / CI secrets; the API's verifier key (service key for identity checks) only in its secret environment, never logged |
 | SR-07 | Static analysis (Slither) with every finding triaged; fuzz and invariant tests on payout arithmetic |
 | SR-08 | SIWE with single-use nonce, expiry, domain and chain binding; JWT ≤ 60 min; CORS limited to the frontend origin |
 | SR-09 | Upload validation when a document is attached: MIME + `%PDF` magic bytes, ≤ 5 MB; parameterised SQL only |

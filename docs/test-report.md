@@ -52,13 +52,13 @@ locally (latest at `126d2bb`); the deployed (Sepolia + Render) runs and user tes
 
 | Suite | Cases planned | Run | Passed | Failed | Coverage (line / branch) |
 |---|---|---|---|---|---|
-| Contracts (TC-C) | 36 | 36 | 36 | 0 | 100 % lines and statements / branch not reported by Hardhat 3 |
-| Backend (TC-A) | 24 | 24 | 24 | 0 | not measured |
+| Contracts (TC-C) | 37 | 37 | 37 | 0 | 100 % lines and statements / branch not reported by Hardhat 3 |
+| Backend (TC-A) | 29 | 28 (TC-A21 retired) | 28 | 0 | not measured |
 | End-to-end (TC-E) | 9 | 9 local, 0 deployed | 9 | 0 | — |
 | Scenarios (TC-S) | 10 | 10 local, 0 Sepolia | 10 | 0 | — |
 | User testing (TC-U) | 1 study | 0 | — | — | — |
 | Frontend UI (TC-UI) | 5 | 5 | 5 | 0 | — |
-| Frontend logic (TC-F) | 5 | 5 | 5 | 0 | — |
+| Frontend logic (TC-F) | 6 | 6 | 6 | 0 | — |
 
 Verdict: every local case passes. Not signed off: exit criterion 4 needs the Sepolia run, and the deployed
 TC-E runs and user testing are still open.
@@ -73,10 +73,10 @@ Tool: Hardhat 3 node:test + viem (TypeScript) and Solidity tests for fuzz/invari
 |---|---|---|---|---|
 | TC-C01 | MockStablecoin | Faucet mints 1,000,000.00 tSGD; second call within 24 h reverts `FaucetCooldown` | FR-19 | **PASS** (`c85d53c`, local, 2026-12-12) |
 | TC-C02 | MockStablecoin | Faucet available again after 24 h (time travel) | FR-19 | **PASS** (`6133e35`, local, 2026-12-13) |
-| TC-C03 | ParticipantRegistry | Admin onboards each role; event emitted | FR-02 | **PASS** (`6133e35`, local, 2026-12-13) |
-| TC-C04 | ParticipantRegistry | Non-admin onboard reverts | FR-02, SR-01 | **PASS** (`6133e35`, local, 2026-12-13) |
-| TC-C05 | ParticipantRegistry | Repeated role (`RoleAlreadyHeld`), a different UEN for the wallet (`UenMismatch`) and a taken UEN+role pair revert | FR-02 | **PASS** (`34b94a7`, local, 2026-12-13) |
-| TC-C06 | ParticipantRegistry | Suspended participant fails `isActive` | FR-03 | **PASS** (`6133e35`, local, 2026-12-13) |
+| TC-C03 | ParticipantRegistry | The verifier verifies a company or an individual; repeating is a no-op; an individual can later bind a company; the wallet then adds its own role; events emitted | FR-02 | **PASS** (`48bbe1d`, local, 2026-12-13) |
+| TC-C04 | ParticipantRegistry | Only the verifier can verify; there is no way to add a role for another wallet (no `onboard`; `addRole` acts on the caller) | FR-02, SR-01 | **PASS** (`48bbe1d`, local, 2026-12-13) |
+| TC-C05 | ParticipantRegistry | Repeated role (`RoleAlreadyHeld`), a different UEN for a bound wallet (`UenMismatch`), a taken UEN+role pair (`UenRoleTaken`) and an unverified wallet (`NotVerified`) revert | FR-02 | **PASS** (`48bbe1d`, local, 2026-12-13) |
+| TC-C06 | ParticipantRegistry | Suspended participant fails `isActive` and cannot add a role | FR-03 | **PASS** (`48bbe1d`, local, 2026-12-13) |
 | TC-C07 | InvoiceRegistry | Register mints to supplier with correct stored fields and key | FR-05 | **PASS** (`6133e35`, local, 2026-12-13) |
 | TC-C08 | InvoiceRegistry | Key is computed from registry UEN hashes, and matches `backend/app/hashing.py` for a fixed vector | SR-10, TH-04 | **PASS** (`6133e35`, local, 2026-12-13) |
 | TC-C09 | InvoiceRegistry | Duplicate key reverts `DuplicateInvoice` (different docHash, amount and dates) | FR-05, TH-01, TH-02 | **PASS** (`6133e35`, local, 2026-12-13) |
@@ -103,10 +103,11 @@ Tool: Hardhat 3 node:test + viem (TypeScript) and Solidity tests for fuzz/invari
 | TC-C30 | FinancingPool | **Fuzz**: for all F, advanceBps, feeBps within bounds, shares sum to F and none is negative | TH-08 | **PASS** (`6133e35`, local, 2026-12-13) |
 | TC-C31 | System | **Invariant**: a key with a Financed / Repaid / Defaulted token is never free | M-01 | **PASS** (`6133e35`, local, 2026-12-13) |
 | TC-C32 | System | Full lifecycle integration: onboard → register → confirm → list → fund → repay | FR-02–FR-12 | **PASS** (`6133e35`, local, 2026-12-13) |
-| TC-C33 | ParticipantRegistry | One wallet gains a second and third role under its UEN; `rolesOf` shows all three; one event per role | FR-02 | **PASS** (`34b94a7`, local, 2026-12-13) |
+| TC-C33 | ParticipantRegistry | One wallet adds a second and third role under its UEN; `rolesOf` shows all three; one event per role | FR-02 | **PASS** (`48bbe1d`, local, 2026-12-13) |
 | TC-C34 | ParticipantRegistry | `isActive` per role; suspending the wallet stops every role, reactivating restores all | FR-03 | **PASS** (`34b94a7`, local, 2026-12-13) |
 | TC-C35 | InvoiceRegistry | `register` with supplier and buyer sharing a UEN reverts `SameParty` | FR-05 | **PASS** (`34b94a7`, local, 2026-12-13) |
 | TC-C36 | FinancingPool | `fund` by a financier sharing the supplier's or the buyer's UEN reverts `SameParty` | FR-11 | **PASS** (`34b94a7`, local, 2026-12-13) |
+| TC-C37 | ParticipantRegistry | Supplier and buyer need a company identity (`CompanyRequired`); an individual can be a financier; deployment grants `VERIFIER_ROLE` to the deployer and the `verifier` parameter | FR-02 | **PASS** (`48bbe1d`, local, 2026-12-13) |
 
 ---
 
@@ -129,7 +130,7 @@ on averages, above the target; deployments must use the production profile.
 | list | — | 78,757 | 78,757 | 78,757 | NOT RUN |
 | fund | ≤ 200k | 128,922 | 159,867 | 174,322 | NOT RUN |
 | repay | ≤ 150k | 93,556 | 102,741 | 125,638 | NOT RUN |
-| **Lifecycle total** (TC-S01 path) | < 610k | | 601,902 (PASS, 1.3 % headroom) | | NOT RUN |
+| **Lifecycle total** (TC-S01 path) | < 610k | | 601,946 at `48bbe1d` (PASS, 1.3 % headroom; 601,902 before the verified flag) | | NOT RUN |
 
 ### 4.2 Service performance
 
@@ -203,12 +204,17 @@ In the four protocol contracts: 0 High, 0 Medium, 3 Low (`reentrancy-events`), 1
 | TC-A18 | Risk score: each rule alone moves the score by its amount; grades at 80/79/60/59; limited-history flag | FR-17 | **PASS** (`ca1a703`, local, 2026-12-13) |
 | TC-A19 | List, detail and marketplace endpoints scope rows by role; role `none` → 403 | FR-16, API-07/11 | **PASS** (`ca1a703`, local, 2026-12-13) |
 | TC-A20 | Sign-in returns the role list: business roles in a fixed order, `admin` alone, `none` for nobody; a token without `roles` → 401 | FR-01, API-02 | **PASS** (`df2fed3`, local, 2026-12-13) |
-| TC-A21 | `POST /participants` adds a second role with the same UEN; a different UEN → 409 `UEN_MISMATCH`; a repeated role → 409 | FR-02, API-04 | **PASS** (`df2fed3`, local, 2026-12-13) |
+| TC-A21 | `POST /participants` adds a second role with the same UEN | FR-02, API-04 | Retired 2026-12-13: endpoint removed (self-serve roles); PASS at `df2fed3` |
 | TC-A22 | A wallet with two roles lists invoices as each; a role it does not hold → 403 | FR-16, API-07 | **PASS** (`df2fed3`, local, 2026-12-13) |
 | TC-A23 | Indexer: two `ParticipantOnboarded` for one address → two rows; `ParticipantStatusChanged` updates both | FR-15 | **PASS** (`df2fed3`, local, 2026-12-13) |
 | TC-A24 | Migration `0003_multi_role` upgrades, downgrades and upgrades again | — | **PASS** (`df2fed3`, local, 2026-12-13) |
+| TC-A25 | `prepare` without a PDF returns a zero `docHash` and stores no document; the document endpoint answers 404 `NO_DOCUMENT` | FR-04, API-06/09 | **PASS** (`3e465f1`, local, 2026-12-13) |
+| TC-A26 | `POST /verification`: a company stores its profile and is verified with its UEN hash, an individual with a zero hash; bad UEN 422; another UEN for a bound wallet 409 `UEN_MISMATCH`; repeat is idempotent; no JWT 401 | FR-02, API-13 | **PASS** (`8b7f108`, local, 2026-12-13) |
+| TC-A27 | Without `VERIFIER_PRIVATE_KEY` verification answers 503 `VERIFIER_UNAVAILABLE`; the key never appears in logs or responses | SR-06, API-13 | **PASS** (`8b7f108`, local, 2026-12-13) |
+| TC-A28 | `/me` reports verification and the profile; `POST /auth/refresh` returns roles added after sign-in; a bad token 401 | FR-01, API-03/14 | **PASS** (`8b7f108`, local, 2026-12-13) |
+| TC-A29 | Indexer projects `ParticipantVerified` then two `ParticipantOnboarded` with the profile's name and UEN; migration `0004` up/down/up; against a Hardhat node `verify` then `addRole` index end to end | FR-15 | **PASS** (`8b7f108`, local, 2026-12-13) |
 
-Backend suite: `uv run pytest -q` → `87 passed` (`df2fed3`, local Postgres 17, 2026-12-13; 81 at `126d2bb`).
+Backend suite: `uv run pytest -q` → `107 passed` with a Hardhat node running (`8b7f108`, local Postgres 17, 2026-12-13; 87 at `df2fed3`).
 
 ### 6.2 End-to-end (deployed: Render + Sepolia + MetaMask)
 
@@ -221,14 +227,14 @@ MetaMask is NOT RUN.
 | ID | Journey | Evidence to record | Result |
 |---|---|---|---|
 | TC-E01 | Sign in per role; wrong-network prompt | Screenshot | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
-| TC-E02 | Admin onboards supplier, buyer, financier | Tx hashes | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
+| TC-E02 | Two companies and one individual verify themselves on `/account` and add their roles (the individual is refused supplier and buyer); the admin suspends and reactivates one | Screenshots, tx hashes | local **PASS** (`fd5ef88`, local, 2026-12-13); deployed NOT RUN |
 | TC-E03 | Supplier uploads and registers | Tx hash, indexed within lag | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
 | TC-E04 | Buyer confirms; supplier lists | Tx hashes | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
 | TC-E05 | Financier funds; balances change | Tx hash, balances before/after | local **PASS** (`126d2bb`, local, 2026-12-13): supplier +16,605,000 cents; deployed NOT RUN |
 | TC-E06 | Buyer repays; split received | Tx hash, balances | local **PASS** (`126d2bb`, local, 2026-12-13): financier +16,974,000, supplier +1,476,000 cents; deployed NOT RUN |
 | TC-E07 | Default after grace (short-grace deployment) | Tx hash | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
 | TC-E08 | Admin pause; register blocked, repay works | Tx hashes | local **PASS** (`126d2bb`, local, 2026-12-13); deployed NOT RUN |
-| TC-E09 | One wallet onboarded as supplier, buyer and financier from `/admin`; three open tabs; an invoice to itself is refused (`SameParty`) | Screenshots | local **PASS** (`3419ecc`, local, 2026-12-13); deployed NOT RUN |
+| TC-E09 | One wallet verifies its company and adds supplier, buyer and financier on `/account`; three open tabs; an invoice to itself is refused (`SameParty`) | Screenshots | local **PASS** (`fd5ef88`, local, 2026-12-13); deployed NOT RUN |
 
 ### 6.3 Frontend UI baseline
 
@@ -253,8 +259,9 @@ at 1440×1000.
 | TC-F03 | Pages render empty and populated states at 1440 px and 768 px (headless); unit part: term, date and receipt helpers | FR-16, NFR-05 | **PASS**: unit part (`0dde52a`), browser part at 1440 and 768 px, empty and populated (`126d2bb`, local, 2026-12-13) |
 | TC-F04 | `/`: connect → sign in → role in the menu → faucet → cooldown on the second click | FR-01, FR-19 | **PASS** (`126d2bb`, local, 2026-12-13) |
 | TC-F05 | Role lists: parsing keeps admin alone and orders business roles; which dashboards each role set opens; new error messages, including a revert reported only as text | FR-01, FR-16, UR-02 | **PASS** (`a44ea13`, local, 2026-12-13) |
+| TC-F06 | Account page role states for every identity kind and held-role set (held / available / needs a company); identity and role error messages | FR-02, UR-02 | **PASS** (`b24f85d`, local, 2026-12-13) |
 
-Frontend unit suite: `npm test` → 31 passed (`a44ea13`, local, 2026-12-13).
+Frontend unit suite: `npm test` → 37 passed (`b24f85d`, local, 2026-12-13).
 
 ---
 
@@ -288,7 +295,7 @@ build in §4.1.
 | M-02 unconfirmed invoices fundable | — | 0 % | 0 % (TC-S05) | **PASS** |
 | M-03 registration → funds | days–weeks (E6) | < 10 min | 4 s between the register and fund blocks (TC-S01, local chain) | **PASS** (local; Sepolia NOT RUN) |
 | M-04 verification contacts | ≥ 1 (E6) | 0 | TBD (process comparison) | — |
-| M-05 lifecycle gas | — | < 610k | 601,902 (production build, TC-S01 path, §4.1) | **PASS** |
+| M-05 lifecycle gas | — | < 610k | 601,946 (production build, TC-S01 path, §4.1) | **PASS** |
 | M-06 SUS | — | ≥ 70 | TBD | — |
 | M-07 transitions with events | — | 100 % | 5 / 5 (TC-S01) | **PASS** |
 
@@ -310,7 +317,7 @@ rate per task, the time per task, the SUS mean and SD, notable quotes, and the c
 | Requirement | Design | Tests | Result |
 |---|---|---|---|
 | FR-01 wallet sign-in | Tech Spec §4 API-01/02, §5.1 | TC-A05–A07, TC-E01 | **PASS** (local) |
-| FR-02/03 onboarding | §2.2 | TC-C03–C06, TC-C33, TC-C34, TC-A21, TC-E02, TC-E09 | **PASS** (local) |
+| FR-02/03 identity, roles, suspension | §2.2 | TC-C03–C06, TC-C33, TC-C34, TC-C37, TC-A26–A29, TC-F06, TC-E02, TC-E09 | **PASS** (local) |
 | FR-04 prepare | §3, API-06, §5.2 | TC-A02, TC-A03, TC-A04 | **PASS** (local) |
 | FR-05 register | §2.3 | TC-C07–C10, TC-C35, TC-S09, TC-E03, TC-E09 | **PASS** (local) |
 | FR-06/07 confirm / reject | §2.3 | TC-C11, TC-C14, TC-E04 | **PASS** (local) |
@@ -377,3 +384,6 @@ Not signed off. To be completed after P4 against the exit criteria in §1.3, wit
   frontend unit suite 26 passed. No result cell changed.
 - **2026-12-13**: Multi-role wallets and the same-party guard: TC-C05 reworded, TC-C33–C36, TC-A20–A24, TC-E09,
   TC-F05, TC-S09/S10 added and run; gas re-measured (M-05 target < 610k, user decision); BUG-09–BUG-11.
+- **2026-12-13**: Self-serve roles: TC-C03–C06 and TC-C33 reworded for `verify`/`addRole`, TC-C37 and TC-A25–A29,
+  TC-F06 added, TC-A21 retired with its endpoint, TC-E02 and TC-E09 rewritten for `/account`; e2e 13/13 and
+  scenarios 10/10 at `fd5ef88`; lifecycle gas 601,946.
