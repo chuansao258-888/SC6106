@@ -407,17 +407,6 @@ export const participantRegistryAbi = [
     "type": "error"
   },
   {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "account",
-        "type": "address"
-      }
-    ],
-    "name": "AlreadyOnboarded",
-    "type": "error"
-  },
-  {
     "inputs": [],
     "name": "InvalidRole",
     "type": "error"
@@ -431,6 +420,33 @@ export const participantRegistryAbi = [
       }
     ],
     "name": "NotOnboarded",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      },
+      {
+        "internalType": "enum ParticipantRegistry.Role",
+        "name": "role",
+        "type": "uint8"
+      }
+    ],
+    "name": "RoleAlreadyHeld",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      }
+    ],
+    "name": "UenMismatch",
     "type": "error"
   },
   {
@@ -720,8 +736,8 @@ export const participantRegistryAbi = [
       {
         "components": [
           {
-            "internalType": "enum ParticipantRegistry.Role",
-            "name": "role",
+            "internalType": "uint8",
+            "name": "roles",
             "type": "uint8"
           },
           {
@@ -790,6 +806,25 @@ export const participantRegistryAbi = [
         "internalType": "address",
         "name": "account",
         "type": "address"
+      }
+    ],
+    "name": "rolesOf",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
       },
       {
         "internalType": "bool",
@@ -800,6 +835,35 @@ export const participantRegistryAbi = [
     "name": "setActive",
     "outputs": [],
     "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "a",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "b",
+        "type": "address"
+      }
+    ],
+    "name": "sharesUen",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -1072,6 +1136,11 @@ export const invoiceRegistryAbi = [
       }
     ],
     "name": "NotInvoiceSupplier",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "SameParty",
     "type": "error"
   },
   {
@@ -2251,6 +2320,11 @@ export const financingPoolAbi = [
       }
     ],
     "name": "SafeERC20FailedOperation",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "SameParty",
     "type": "error"
   },
   {

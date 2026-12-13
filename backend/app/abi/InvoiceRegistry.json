@@ -232,6 +232,11 @@
   },
   {
     "inputs": [],
+    "name": "SameParty",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "TransferRestricted",
     "type": "error"
   },

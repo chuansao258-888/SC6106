@@ -42,6 +42,7 @@ contract FinancingPool is AccessControl, Pausable, ReentrancyGuard {
     error NotTokenHolder(uint256 id);
     error GracePeriodNotOver(uint256 availableAt);
     error GracePeriodTooLong(uint64 maxPeriod);
+    error SameParty();
 
     event Listed(uint256 indexed id, uint16 advanceBps, uint16 feeBps);
     event Delisted(uint256 indexed id);
@@ -97,6 +98,8 @@ contract FinancingPool is AccessControl, Pausable, ReentrancyGuard {
         InvoiceRegistry.Invoice memory invoice = _registry.getInvoice(id);
         if (invoice.status != InvoiceRegistry.Status.Listed) revert InvalidStatus(id, invoice.status);
         if (block.timestamp >= invoice.dueDate) revert InvoiceOverdue(id, invoice.dueDate);
+        // a party funding its own invoice would fake both the financing and the buyer's record
+        if (_participants.sharesUen(msg.sender, invoice.supplier, invoice.buyer)) revert SameParty();
 
         Listing storage listing = listings[id];
         uint128 advance = uint128(uint256(invoice.amount) * listing.advanceBps / MAX_BPS);

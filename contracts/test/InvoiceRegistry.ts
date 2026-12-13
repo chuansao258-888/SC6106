@@ -33,6 +33,15 @@ describe("InvoiceRegistry (TC-C07..TC-C16)", async () => {
     await assert.rejects(f.registry.read.getInvoice([999n]), /InvalidStatus/);
   });
 
+  it("MR-C05 rejects registration when supplier and buyer share a UEN", async () => {
+    const f = await fixture();
+    const wallets = await f.viem.getWalletClients();
+    const shared = keccak256(toBytes("UEN-SAME"));
+    await f.onboard(wallets[8].account.address, ROLE.Supplier, shared);
+    await f.onboard(wallets[9].account.address, ROLE.Buyer, shared);
+    await assert.rejects(f.register({ supplier: wallets[8], buyer: wallets[9].account.address }), /SameParty/);
+  });
+
   it("TC-C08 on-chain key equals the shared vector for the fixed invoice", async () => {
     const f = await fixture();
     assert.equal(await f.registry.read.KEY_DOMAIN(), SHARED.KEY_DOMAIN);

@@ -52,6 +52,7 @@ contract InvoiceRegistry is ERC721, AccessControl, Pausable {
     error InvalidStatus(uint256 id, Status current);
     error InvalidReason(uint8 reason);
     error TransferRestricted();
+    error SameParty();
 
     event InvoiceRegistered(
         uint256 indexed id,
@@ -90,17 +91,14 @@ contract InvoiceRegistry is ERC721, AccessControl, Pausable {
         if (!_participantRegistry.isActive(buyer, ParticipantRegistry.Role.Buyer)) {
             revert NotActive(buyer, ParticipantRegistry.Role.Buyer);
         }
+        bytes32 supplierUenHash = _participantRegistry.uenHashOf(msg.sender);
+        bytes32 buyerUenHash = _participantRegistry.uenHashOf(buyer);
+        // one company on both sides could confirm its own invoice
+        if (supplierUenHash == buyerUenHash) revert SameParty();
         // Amount, issueDate <= now and a future dueDate are terms; none of them enter the key.
         if (amount == 0 || issueDate > block.timestamp || dueDate <= block.timestamp) revert InvalidTerms();
 
-        bytes32 key = keccak256(
-            abi.encode(
-                KEY_DOMAIN,
-                _participantRegistry.uenHashOf(msg.sender),
-                _participantRegistry.uenHashOf(buyer),
-                invoiceNoHash
-            )
-        );
+        bytes32 key = keccak256(abi.encode(KEY_DOMAIN, supplierUenHash, buyerUenHash, invoiceNoHash));
         uint256 existingId = activeTokenOf[key];
         if (existingId != 0) revert DuplicateInvoice(key, existingId);
 

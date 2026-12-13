@@ -26,17 +26,6 @@
     "type": "error"
   },
   {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "account",
-        "type": "address"
-      }
-    ],
-    "name": "AlreadyOnboarded",
-    "type": "error"
-  },
-  {
     "inputs": [],
     "name": "InvalidRole",
     "type": "error"
@@ -50,6 +39,33 @@
       }
     ],
     "name": "NotOnboarded",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      },
+      {
+        "internalType": "enum ParticipantRegistry.Role",
+        "name": "role",
+        "type": "uint8"
+      }
+    ],
+    "name": "RoleAlreadyHeld",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      }
+    ],
+    "name": "UenMismatch",
     "type": "error"
   },
   {
@@ -339,8 +355,8 @@
       {
         "components": [
           {
-            "internalType": "enum ParticipantRegistry.Role",
-            "name": "role",
+            "internalType": "uint8",
+            "name": "roles",
             "type": "uint8"
           },
           {
@@ -409,6 +425,25 @@
         "internalType": "address",
         "name": "account",
         "type": "address"
+      }
+    ],
+    "name": "rolesOf",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
       },
       {
         "internalType": "bool",
@@ -419,6 +454,35 @@
     "name": "setActive",
     "outputs": [],
     "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "a",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "b",
+        "type": "address"
+      }
+    ],
+    "name": "sharesUen",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {

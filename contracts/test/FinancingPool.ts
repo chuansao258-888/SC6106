@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { keccak256, toBytes } from "viem";
-import { addr, DEFAULTS, fixture, makeKit, ROLE, STATUS, txEvent } from "./helpers.js";
+import { addr, DEFAULTS, fixture, makeKit, ROLE, SHARED, STATUS, txEvent } from "./helpers.js";
 import { network } from "hardhat";
 
 const F = DEFAULTS.amount; // 1,000.00 in cents
@@ -86,6 +86,18 @@ describe("FinancingPool (TC-C17..TC-C29)", async () => {
     assert.equal(addr(listing[2]), addr(f.w.financier.account.address));
     assert.equal(listing[4], ADV);
     assert.ok(listing[3] > 0n);
+  });
+
+  it("MR-C06 rejects funding by a financier sharing either invoice party UEN", async () => {
+    const f = await fixture();
+    const wallets = await f.viem.getWalletClients();
+    const { id } = await f.register();
+    await f.confirm(id);
+    await f.list(id);
+    await f.onboard(wallets[8].account.address, ROLE.Financier, SHARED.supplierUenHash);
+    await assert.rejects(f.fund(id, wallets[8]), /SameParty/);
+    await f.onboard(wallets[9].account.address, ROLE.Financier, SHARED.buyerUenHash);
+    await assert.rejects(f.fund(id, wallets[9]), /SameParty/);
   });
 
   it("TC-C20 fund by non-financier or suspended financier reverts NotActive", async () => {

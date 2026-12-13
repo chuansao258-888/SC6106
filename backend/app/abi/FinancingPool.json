@@ -165,6 +165,11 @@
     "type": "error"
   },
   {
+    "inputs": [],
+    "name": "SameParty",
+    "type": "error"
+  },
+  {
     "anonymous": false,
     "inputs": [
       {
