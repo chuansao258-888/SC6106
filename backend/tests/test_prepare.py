@@ -162,7 +162,21 @@ def test_TC_A16_preparing_twice_keeps_one_draft(client, fake_chain):
     with SessionLocal() as session:
         drafts = session.execute(select(InvoiceDraft)).scalars().all()
     assert len(drafts) == 1
-    assert drafts[0].fields["invoiceNo"] == "INV7"
+    assert drafts[0].fields["invoiceNo"] == "inv-0007"
+
+
+def test_TC_A16_draft_keeps_display_invoice_number_while_hashing_canonical_form(client, fake_chain):
+    supplier, headers = sign_in_as_role(client, "supplier")
+    buyer = Account.create().address
+    _seed_kyc(fake_chain, supplier.address, buyer)
+
+    response = _prepare(client, headers, buyer=buyer, invoice_no=" E03-0001 ")
+    assert response.status_code == 200, response.text
+    assert response.json()["invoiceNoHash"] == "0x" + hashing.invoice_no_hash("E03-0001").hex()
+
+    with SessionLocal() as session:
+        draft = session.execute(select(InvoiceDraft)).scalar_one()
+    assert draft.fields["invoiceNo"] == "E03-0001"
 
 
 def test_TC_A16_inactive_buyer_is_422_invalid_fields(client, fake_chain):

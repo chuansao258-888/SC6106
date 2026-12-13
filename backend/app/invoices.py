@@ -140,7 +140,8 @@ def prepare_invoice(
     )
 
     fields = {
-        "invoiceNo": norm_no,
+        # Keep the supplier's label for tables and documents; only the hash uses the canonical form.
+        "invoiceNo": invoice_no.strip(),
         "buyer": buyer_address,
         "amountCents": amount_cents,
         "issueDate": issued.isoformat(),
