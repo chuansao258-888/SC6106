@@ -8,6 +8,9 @@ os.environ["DATABASE_URL"] = (
 )
 # API tests drive Indexer manually; the FastAPI lifespan must not poll a real RPC.
 os.environ["INDEXER_ENABLED"] = "false"
+# The SIWE helpers sign with domain localhost:3000; a developer or e2e .env must
+# not change what the server expects (env vars win over .env in pydantic-settings).
+os.environ["FRONTEND_ORIGIN"] = "http://localhost:3000"
 
 import pytest
 from alembic.config import Config as AlembicConfig

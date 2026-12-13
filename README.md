@@ -66,10 +66,10 @@ npx hardhat node                              # keep running in its own terminal
 npx hardhat ignition deploy ignition/modules/InvoiceChain.ts --network localhost
 ```
 
-Open a second terminal. Copy the four addresses from
-`contracts/ignition/deployments/chain-31337/deployed_addresses.json` into `CONTRACT_ADDRESSES`
-(`backend/.env`) and `NEXT_PUBLIC_CONTRACT_ADDRESSES` (`frontend/.env.local`), and set `START_BLOCK`
-to the deployment block. That folder is gitignored — local artifacts never get committed.
+Open a second terminal. `npm run local-env` (in `contracts/`, optionally with a chain id) prints the four
+env lines for this deployment — `CONTRACT_ADDRESSES`, `START_BLOCK`, `NEXT_PUBLIC_CONTRACT_ADDRESSES`,
+`NEXT_PUBLIC_CHAIN_ID` — read from `ignition/deployments/chain-<id>/`. Paste them into `backend/.env` and
+`frontend/.env.local`. The deployments folder is gitignored — local artifacts never get committed.
 
 ```bash
 cd backend && cp .env.example .env && uv sync
@@ -79,6 +79,24 @@ uv run uvicorn app.main:app --reload          # http://localhost:8000/docs
 cd frontend && cp .env.example .env.local && npm ci
 npm run dev                                   # http://localhost:3000
 ```
+
+### End-to-end tests
+
+`e2e/` drives the built app in headless Chromium with an injected EIP-1193 wallet backed by the
+Hardhat node's unlocked accounts. `e2e/stack.mjs` brings up the whole stack on ports 8545 / 8100 /
+3100 with its own database, `invoicechain_e2e`. It writes `backend/.env` and `frontend/.env.local`
+for that stack, so back up your own copies first.
+
+```bash
+docker compose up -d db
+cd e2e && npm ci
+npx playwright-core install chromium          # or set CHROMIUM_PATH
+npm test                                      # starts and stops the stack itself
+node stack.mjs up | status | down             # manual control
+```
+
+The scenario suite (TC-S01–TC-S08) runs against any deployed chain:
+`npx hardhat run scripts/scenarios.ts --network localhost` from `contracts/`.
 
 ### Sepolia contracts
 
