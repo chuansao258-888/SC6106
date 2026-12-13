@@ -24,7 +24,7 @@ def test_TC_A13_401_body_shape(client):
 def test_TC_A13_403_body_shape(client):
     now = datetime.now(UTC)
     token = jwt.encode(
-        {"sub": "0x" + "00" * 20, "role": "supplier", "iat": now, "exp": now + timedelta(hours=1)},
+        {"sub": "0x" + "00" * 20, "role": "supplier", "roles": ["supplier"], "iat": now, "exp": now + timedelta(hours=1)},
         get_settings().jwt_secret,
         algorithm="HS256",
     )

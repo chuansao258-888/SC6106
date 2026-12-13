@@ -25,13 +25,31 @@ def test_TC_A15_create_returns_uen_hash_matching_backend_vector(client, admin_he
     assert body["active"] is False
 
 
-def test_TC_A15_duplicate_address_is_409(client, admin_headers):
+def test_MR_B02_address_keeps_one_normalized_uen_across_roles(client, admin_headers):
+    payload = {"address": "0x" + "bb" * 20, "role": "supplier", "uen": "201912345A", "name": "One"}
+    first = client.post("/api/v1/participants", headers=admin_headers, json=payload)
+    assert first.status_code == 200
+    second = {**payload, "role": "buyer", "uen": " 201912345a ", "name": "Two"}
+    response = client.post("/api/v1/participants", headers=admin_headers, json=second)
+    assert response.status_code == 200
+    assert response.json()["uenHash"] == first.json()["uenHash"]
+
+
+def test_MR_B02_different_uen_for_address_is_409(client, admin_headers):
     payload = {"address": "0x" + "bb" * 20, "role": "supplier", "uen": "201912345A", "name": "One"}
     assert client.post("/api/v1/participants", headers=admin_headers, json=payload).status_code == 200
-    same_address = {**payload, "uen": "T09LL0001B"}
-    assert (
-        client.post("/api/v1/participants", headers=admin_headers, json=same_address).status_code == 409
-    )
+    same_address = {**payload, "role": "buyer", "uen": "T09LL0001B"}
+    response = client.post("/api/v1/participants", headers=admin_headers, json=same_address)
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "UEN_MISMATCH"
+
+
+def test_MR_B02_repeated_address_role_is_409(client, admin_headers):
+    payload = {"address": "0x" + "bb" * 20, "role": "supplier", "uen": "201912345A", "name": "One"}
+    assert client.post("/api/v1/participants", headers=admin_headers, json=payload).status_code == 200
+    response = client.post("/api/v1/participants", headers=admin_headers, json=payload)
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "PARTICIPANT_EXISTS"
 
 
 def test_TC_A15_duplicate_uen_and_role_is_409(client, admin_headers):
@@ -39,7 +57,7 @@ def test_TC_A15_duplicate_uen_and_role_is_409(client, admin_headers):
     assert client.post("/api/v1/participants", headers=admin_headers, json=first).status_code == 200
     second = {"address": "0x" + "dd" * 20, "role": "supplier", "uen": " 201912345A ", "name": "Two"}
     assert client.post("/api/v1/participants", headers=admin_headers, json=second).status_code == 409
-    # Same UEN under a different role is allowed.
+    # The same company can still hold different roles at different addresses.
     third = {"address": "0x" + "ee" * 20, "role": "buyer", "uen": "201912345A", "name": "Three"}
     assert client.post("/api/v1/participants", headers=admin_headers, json=third).status_code == 200
 

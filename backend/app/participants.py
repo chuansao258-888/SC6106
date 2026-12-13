@@ -38,9 +38,12 @@ def create_participant(body: ParticipantCreate, db: Session = Depends(get_db)) -
     except ValueError:
         raise ApiError(422, "INVALID_FIELDS", "UEN must not be empty")
 
-    if db.get(Participant, address) is not None:
-        raise ApiError(409, "PARTICIPANT_EXISTS", "Address is already registered")
+    address_rows = db.execute(select(Participant).where(Participant.address == address)).scalars().all()
     uen_hex = "0x" + hashed.hex()
+    if address_rows and any(row.uen_hash != uen_hex for row in address_rows):
+        raise ApiError(409, "UEN_MISMATCH", "Address is already registered with a different UEN")
+    if any(row.role == body.role for row in address_rows):
+        raise ApiError(409, "PARTICIPANT_EXISTS", "Address already holds this role")
     existing = db.execute(
         select(Participant).where(Participant.uen_hash == uen_hex, Participant.role == body.role)
     ).scalar_one_or_none()

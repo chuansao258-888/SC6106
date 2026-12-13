@@ -194,10 +194,10 @@ def test_TC_A09_lifecycle_projects_repaid_with_listing_timestamps(client, fake_c
         assert listing.repaid_at == datetime.fromtimestamp(BASE_TS + 48, UTC)
 
         participants = session.execute(select(Participant)).scalars().all()
-        assert {p.address: (p.role, p.active, p.onboarded_at) for p in participants} == {
-            SUP: ("supplier", True, datetime.fromtimestamp(BASE_TS + 12, UTC)),
-            BUY: ("buyer", True, datetime.fromtimestamp(BASE_TS + 12, UTC)),
-            FIN: ("financier", True, datetime.fromtimestamp(BASE_TS + 12, UTC)),
+        assert {(p.address, p.role): (p.active, p.onboarded_at) for p in participants} == {
+            (SUP, "supplier"): (True, datetime.fromtimestamp(BASE_TS + 12, UTC)),
+            (BUY, "buyer"): (True, datetime.fromtimestamp(BASE_TS + 12, UTC)),
+            (FIN, "financier"): (True, datetime.fromtimestamp(BASE_TS + 12, UTC)),
         }
         assert all(p.uen is None and p.name is None for p in participants)  # scripted onboarding
 
@@ -214,6 +214,26 @@ def test_TC_A09_lifecycle_projects_repaid_with_listing_timestamps(client, fake_c
         state = session.get(IndexerState, 1)
         assert state.last_block == 4
         assert state.last_block_time == datetime.fromtimestamp(BASE_TS + 4 * 12, UTC)
+
+
+def test_MR_B05_onboards_and_suspends_each_role_row(client, fake_chain):
+    tx = bytes([8]) * 32
+    shared = "0x" + "ab" * 20
+    uen_hash = hashing.uen_hash("SAME")
+    logs = [
+        make_log("ParticipantRegistry", "ParticipantOnboarded", block=1, log_index=0, tx=tx,
+                 account=shared, role=1, uenHash=uen_hash),
+        make_log("ParticipantRegistry", "ParticipantOnboarded", block=1, log_index=1, tx=tx,
+                 account=shared, role=2, uenHash=uen_hash),
+        make_log("ParticipantRegistry", "ParticipantStatusChanged", block=2, log_index=0, tx=bytes([9]) * 32,
+                 account=shared, active=False),
+    ]
+    indexer = Indexer(settings=make_settings(), session_factory=SessionLocal,
+                      w3=FakeW3(logs, head=2, receipts={tx: 10, bytes([9]) * 32: 11}))
+    indexer.run_once()
+    with SessionLocal() as session:
+        rows = session.execute(select(Participant).where(Participant.address == shared)).scalars().all()
+        assert {row.role: row.active for row in rows} == {"supplier": False, "buyer": False}
 
 
 def test_TC_A09_delisted_removes_listing_and_replay_converges(client, fake_chain):

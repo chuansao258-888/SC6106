@@ -30,7 +30,7 @@ class Participant(Base):
     __table_args__ = (UniqueConstraint("uen_hash", "role", name="uq_participants_uen_role"),)
 
     address: Mapped[str] = mapped_column(Text, primary_key=True)
-    role: Mapped[str] = mapped_column(Text, nullable=False)
+    role: Mapped[str] = mapped_column(Text, primary_key=True)
     # scripted onboarding reaches the chain without a profile row, so the indexer
     # can create participants with no uen/name.
     uen: Mapped[str | None] = mapped_column(Text)
@@ -65,8 +65,8 @@ class Invoice(Base):
 
     token_id: Mapped[Decimal] = mapped_column(Numeric, primary_key=True)
     invoice_key: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
-    supplier: Mapped[str] = mapped_column(Text, ForeignKey("participants.address"))
-    buyer: Mapped[str] = mapped_column(Text, ForeignKey("participants.address"))
+    supplier: Mapped[str] = mapped_column(Text)
+    buyer: Mapped[str] = mapped_column(Text)
     invoice_no: Mapped[str | None] = mapped_column(Text)
     amount_cents: Mapped[Decimal] = mapped_column(Numeric, nullable=False)
     issue_date: Mapped[date] = mapped_column(Date, nullable=False)

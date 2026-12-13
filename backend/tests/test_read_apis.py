@@ -184,6 +184,26 @@ def test_TC_A19_invoices_list_scopes_by_role(client, fake_chain):
     assert seen == [2]
 
 
+def test_MR_B04_multi_role_wallet_selects_held_invoice_roles(client, fake_chain):
+    world = World().seed()
+    address = world.sup_a.address.lower()
+    with SessionLocal() as session:
+        _add_participant(session, address, "buyer")
+        session.flush()
+        _add_invoice(session, 4, world.sup_b.address.lower(), address, "Registered")
+        session.commit()
+    headers = world.headers(client, world.sup_a, fake_chain=fake_chain)
+
+    missing_view = client.get("/api/v1/invoices", headers=headers)
+    assert missing_view.status_code == 422
+    supplier = client.get("/api/v1/invoices?role=supplier", headers=headers)
+    buyer = client.get("/api/v1/invoices?role=buyer", headers=headers)
+    assert supplier.status_code == 200 and [row["tokenId"] for row in supplier.json()["items"]] == [2, 1]
+    assert buyer.status_code == 200 and [row["tokenId"] for row in buyer.json()["items"]] == [4]
+    forbidden = client.get("/api/v1/invoices?role=financier", headers=headers)
+    assert forbidden.status_code == 403
+
+
 def test_TC_A19_invoice_detail_has_risk_only_with_listing(client, fake_chain):
     world = World().seed()
     sup = world.headers(client, world.sup_a, fake_chain=fake_chain)

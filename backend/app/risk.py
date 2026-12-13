@@ -76,7 +76,9 @@ def load_risk(session: Session, invoice: Invoice, advance_bps: int, now: datetim
     repaid = session.execute(
         select(func.count(Invoice.token_id)).where(Invoice.buyer == invoice.buyer, Invoice.status == "Repaid")
     ).scalar_one()
-    supplier = session.get(Participant, invoice.supplier)
+    supplier = session.execute(
+        select(Participant).where(Participant.address == invoice.supplier, Participant.role == "supplier")
+    ).scalar_one_or_none()
     onboarded = (supplier.onboarded_at or supplier.created_at) if supplier else None
     age_days = ((now - onboarded).total_seconds() / 86400) if onboarded else 999.0
     hours_to_confirm = (

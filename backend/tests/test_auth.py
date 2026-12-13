@@ -31,45 +31,61 @@ def _add_participant(address: str, role: str, active: bool = True) -> None:
         db.commit()
 
 
-def test_TC_A05_happy_path_issues_jwt_with_admin_role(client, account, fake_chain):
+def test_MR_B03_admin_sign_in_reports_only_admin(client, account, fake_chain):
     fake_chain.admins.add(account.address.lower())
     response = sign_in(client, account)
     assert response.status_code == 200
     body = response.json()
     assert body["address"] == account.address.lower()
     assert body["role"] == "admin"
+    assert body["roles"] == ["admin"]
     payload = _decode(body["token"])
     assert payload["sub"] == account.address.lower()
     assert payload["role"] == "admin"
+    assert payload["roles"] == ["admin"]
     assert payload["exp"] - payload["iat"] == settings.jwt_ttl_minutes * 60
 
     me = client.get("/api/v1/me", headers=bearer(body["token"]))
     assert me.status_code == 200
     assert me.json()["address"] == account.address.lower()
-    assert me.json()["profile"] is None
+    assert me.json()["roles"] == ["admin"]
+    assert me.json()["profiles"] == []
 
 
-def test_TC_A05_role_comes_from_active_participant_row(client, account):
+def test_MR_B03_sign_in_returns_sorted_roles_for_active_rows(client, account):
     _add_participant(account.address, "supplier", active=True)
+    _add_participant(account.address, "financier", active=True)
+    _add_participant(account.address, "buyer", active=True)
     body = sign_in(client, account).json()
     assert body["role"] == "supplier"
+    assert body["roles"] == ["supplier", "buyer", "financier"]
 
 
-def test_TC_A05_inactive_participant_and_unknown_address_get_role_none(client, account):
+def test_MR_B03_inactive_and_unknown_wallets_get_none(client, account):
     _add_participant(account.address, "buyer", active=False)
-    assert sign_in(client, account).json()["role"] == "none"
+    assert sign_in(client, account).json()["roles"] == ["none"]
     other = Account.create()
-    assert sign_in(client, other).json()["role"] == "none"
+    assert sign_in(client, other).json()["roles"] == ["none"]
 
 
-def test_TC_A05_me_returns_participant_profile(client, account):
+def test_MR_B03_me_returns_profiles_by_role(client, account):
     _add_participant(account.address, "financier", active=True)
     body = sign_in(client, account).json()
     me = client.get("/api/v1/me", headers=bearer(body["token"]))
-    profile = me.json()["profile"]
+    profile = me.json()["profiles"][0]
     assert profile["address"] == account.address.lower()
     assert profile["role"] == "financier"
     assert profile["name"] == "Acme Pte Ltd"
+    assert me.json()["roles"] == ["financier"]
+
+
+def test_MR_B03_me_includes_each_profile_row(client, account):
+    _add_participant(account.address, "supplier")
+    _add_participant(account.address, "buyer")
+    body = sign_in(client, account).json()
+    me = client.get("/api/v1/me", headers=bearer(body["token"]))
+    assert me.json()["roles"] == ["supplier", "buyer"]
+    assert [profile["role"] for profile in me.json()["profiles"]] == ["supplier", "buyer"]
 
 
 def test_TC_A06_reused_nonce_is_rejected(client, account):
@@ -147,7 +163,7 @@ def test_TC_A07_unparsable_message_is_invalid_signature(client):
 def _token_for_role(role: str) -> str:
     now = datetime.now(UTC)
     return jwt.encode(
-        {"sub": "0x" + "00" * 20, "role": role, "iat": now, "exp": now + timedelta(hours=1)},
+        {"sub": "0x" + "00" * 20, "role": role, "roles": [role], "iat": now, "exp": now + timedelta(hours=1)},
         settings.jwt_secret,
         algorithm="HS256",
     )
@@ -172,14 +188,20 @@ def test_TC_A08_missing_or_invalid_token_is_401(client):
     assert client.get("/api/v1/me").status_code == 401
     assert client.get("/api/v1/me", headers=bearer("not-a-jwt")).status_code == 401
     expired = jwt.encode(
-        {"sub": "0x" + "00" * 20, "role": "admin", "iat": datetime.now(UTC) - timedelta(hours=2),
+        {"sub": "0x" + "00" * 20, "role": "admin", "roles": ["admin"], "iat": datetime.now(UTC) - timedelta(hours=2),
          "exp": datetime.now(UTC) - timedelta(hours=1)},
         settings.jwt_secret,
         algorithm="HS256",
     )
     assert client.get("/api/v1/me", headers=bearer(expired)).status_code == 401
-    wrong_secret = jwt.encode(
+    legacy = jwt.encode(
         {"sub": "0x" + "00" * 20, "role": "admin", "exp": datetime.now(UTC) + timedelta(hours=1)},
+        settings.jwt_secret,
+        algorithm="HS256",
+    )
+    assert client.get("/api/v1/me", headers=bearer(legacy)).status_code == 401
+    wrong_secret = jwt.encode(
+        {"sub": "0x" + "00" * 20, "role": "admin", "roles": ["admin"], "exp": datetime.now(UTC) + timedelta(hours=1)},
         "other-secret",
         algorithm="HS256",
     )

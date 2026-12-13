@@ -44,6 +44,9 @@ def _iso(dt: datetime) -> str:
     return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
+ROLE_ORDER = {"supplier": 0, "buyer": 1, "financier": 2}
+
+
 def _profile(p: Participant) -> dict:
     return {
         "address": p.address,
@@ -74,19 +77,18 @@ def _expected_domain() -> str:
     return urlsplit(settings.frontend_origin).netloc
 
 
-def _resolve_role(address: str, db: Session, chain: ChainReader) -> str:
-    # chain KYC_ADMIN_ROLE wins; otherwise the active participants row; else none.
+def _resolve_roles(address: str, db: Session, chain: ChainReader) -> list[str]:
+    # chain KYC_ADMIN_ROLE wins; otherwise include every active business role.
     # A failing chain read falls back to no admin rather than granting or blocking sign-in.
     try:
         if chain.has_kyc_admin(address):
-            return "admin"
+            return ["admin"]
     except Exception:  # noqa: BLE001 — RPC outage must not block sign-in; admin is only widened here
         # Never log tokens or signatures; the address alone identifies the failed check.
         logger.warning("chain admin check failed for %s; falling back to the participants row", address)
-    row = db.get(Participant, address)
-    if row is not None and row.active:
-        return row.role
-    return "none"
+    rows = db.query(Participant).filter(Participant.address == address, Participant.active.is_(True)).all()
+    roles = sorted({row.role for row in rows}, key=lambda role: ROLE_ORDER[role])
+    return roles or ["none"]
 
 
 @router.post("/auth/verify")
@@ -121,15 +123,16 @@ def verify(body: VerifyRequest, db: Session = Depends(get_db), chain: ChainReade
     if result.rowcount != 1:
         raise ApiError(401, "NONCE_EXPIRED", "Nonce is unknown, already used, or expired")
 
-    role = _resolve_role(address, db, chain)
+    roles = _resolve_roles(address, db, chain)
+    role = roles[0]
     issued_at = now
     expires = issued_at + timedelta(minutes=settings.jwt_ttl_minutes)
     token = jwt.encode(
-        {"sub": address, "role": role, "iat": issued_at, "exp": expires},
+        {"sub": address, "role": role, "roles": roles, "iat": issued_at, "exp": expires},
         settings.jwt_secret,
         algorithm="HS256",
     )
-    return {"token": token, "address": address, "role": role}
+    return {"token": token, "address": address, "roles": roles, "role": role}
 
 
 def _user_from_token(authorization: str | None, db: Session) -> dict:
@@ -139,7 +142,10 @@ def _user_from_token(authorization: str | None, db: Session) -> dict:
         payload = jwt.decode(authorization[7:].strip(), settings.jwt_secret, algorithms=["HS256"])
     except jwt.PyJWTError:
         raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired token")
-    return {"address": payload["sub"], "role": payload["role"]}
+    roles = payload.get("roles")
+    if not isinstance(roles, list) or not roles or any(not isinstance(role, str) for role in roles):
+        raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired token")
+    return {"address": payload["sub"], "roles": roles, "role": roles[0]}
 
 
 def current_user(
@@ -150,8 +156,8 @@ def current_user(
 
 def require_role(*roles: str):
     def dependency(user: dict = Depends(current_user)) -> dict:
-        if user["role"] not in roles:
-            raise ApiError(403, "FORBIDDEN", f"Role {user['role']} is not permitted")
+        if not set(user["roles"]).intersection(roles):
+            raise ApiError(403, "FORBIDDEN", f"Roles {user['roles']} are not permitted")
         return user
 
     return dependency
@@ -159,5 +165,6 @@ def require_role(*roles: str):
 
 @router.get("/me")
 def me(user: dict = Depends(current_user), db: Session = Depends(get_db)) -> dict:
-    row = db.get(Participant, user["address"])
-    return {"address": user["address"], "role": user["role"], "profile": _profile(row) if row else None}
+    rows = db.query(Participant).filter(Participant.address == user["address"]).all()
+    rows.sort(key=lambda row: ROLE_ORDER[row.role])
+    return {"address": user["address"], "roles": user["roles"], "profiles": [_profile(row) for row in rows]}

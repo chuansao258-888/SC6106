@@ -287,7 +287,7 @@ class Indexer:
             pg_insert(Participant)
             .values(address=address, role=role, uen_hash=uen_hash, uen=None, name=None, active=True, onboarded_at=block_time)
             .on_conflict_do_update(
-                index_elements=["address"],
+                index_elements=["address", "role"],
                 # keep any uen/name an admin profile already stored.
                 set_={"active": True, "onboarded_at": block_time, "uen_hash": uen_hash},
             )

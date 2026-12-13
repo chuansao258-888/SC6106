@@ -173,12 +173,16 @@ def list_invoices(
     user: dict = Depends(current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    jwt_role = user["role"]
-    view = jwt_role if jwt_role == "admin" else role or jwt_role
+    roles = user["roles"]
+    is_admin = "admin" in roles
+    business_roles = [r for r in roles if r in ("supplier", "buyer", "financier")]
+    if role is None and not is_admin and len(business_roles) > 1:
+        raise ApiError(422, "INVALID_FIELDS", "role is required when the wallet holds multiple business roles")
+    view = "admin" if is_admin else role or (business_roles[0] if business_roles else "none")
     # admin sees every invoice, so its ?role= only picks a view and must not narrow the rows;
     # a non-admin may not view as a role other than its own.
-    if role is not None and jwt_role != "admin" and role != jwt_role:
-        raise ApiError(403, "FORBIDDEN", f"Role {jwt_role} may not list invoices as {role}")
+    if role is not None and not is_admin and role not in business_roles:
+        raise ApiError(403, "FORBIDDEN", f"Wallet may not list invoices as {role}")
     stmt = select(Invoice)
     if view == "supplier":
         stmt = stmt.where(Invoice.supplier == user["address"])
@@ -228,12 +232,12 @@ def get_invoice_document(token_id: int, user: dict = Depends(current_user), db: 
     # PRD §3.2 "View invoice document": the two parties, admins, and a financier once the
     # invoice is on the market or funded by them.
     listing = db.get(Listing, token_id)
-    role = user["role"]
+    roles = user["roles"]
     allowed = (
-        role == "admin"
-        or (role == "supplier" and inv.supplier == user["address"])
-        or (role == "buyer" and inv.buyer == user["address"])
-        or (role == "financier" and (inv.status == "Listed" or (listing and listing.financier == user["address"])))
+        "admin" in roles
+        or ("supplier" in roles and inv.supplier == user["address"])
+        or ("buyer" in roles and inv.buyer == user["address"])
+        or ("financier" in roles and (inv.status == "Listed" or (listing and listing.financier == user["address"])))
     )
     if not allowed:
         raise ApiError(403, "FORBIDDEN", "Only invoice parties and engaged financiers may view the document")
