@@ -1,6 +1,6 @@
 # InvoiceChain — Technical Design
 
-Status: IN REVIEW (2026-12-12). Implements [PRD](prd.md) as of 2026-12-12; code baseline commit `e3f53b3` (skeleton).
+Status: IMPLEMENTED (2026-12-15). Implements [PRD](prd.md); deployed on Sepolia and Render.
 
 > This document owns `ADR-`, `API-` and `TH-` IDs. Requirements are linked by their PRD IDs, never restated.
 
@@ -584,3 +584,4 @@ recorded in NFR-04 and in the Test Report environment section.
   supplier/buyer need a company identity. §4 API-04 removed, API-03 extended, API-13 and API-14 added; §7.2
   `VERIFIER_PRIVATE_KEY` ([plan](plans/self-serve-roles.md)).
 - **2026-12-13**: §7.2 records the Sepolia deployment and the admin hand-over to the operator wallet.
+- **2026-12-15**: Status → IMPLEMENTED for final project closeout (contracts on Sepolia, web and API deployed on Render).

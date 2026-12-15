@@ -1,6 +1,6 @@
 # InvoiceChain — Test and Evaluation Report
 
-Status: IN REVIEW (2026-12-13). Contract, backend, frontend, end-to-end and scenario suites have run
+Status: IN REVIEW (2026-12-15). Contract, backend, frontend, end-to-end and scenario suites have run
 locally (latest at `126d2bb`); a first deployed (Sepolia + Render) end-to-end pass ran on 2026-12-13
 ([acceptance-sepolia-run.md](acceptance-sepolia-run.md)); the Sepolia scenario run is `NOT RUN`, and user testing is out of scope ([PRD](prd.md) §2.3).
 
@@ -62,8 +62,8 @@ locally (latest at `126d2bb`); a first deployed (Sepolia + Render) end-to-end pa
 | Frontend logic (TC-F) | 6 | 6 | 6 | 0 | — |
 
 Verdict: every local case passes; on the deployed stack TC-E03–E06, E08 and E09 pass, TC-E01 and TC-E02 ran
-in part and TC-E07 is open. Not signed off: exit criterion 4 needs M-02 on Sepolia, exit criterion 5 waits for
-the BUG-12 (S2) fix to be deployed and re-checked. User testing is out of scope ([PRD](prd.md) §2.3).
+in part and TC-E07 is open. Not signed off: exit criterion 4 needs M-02 on Sepolia, and exit criterion 5 waits for
+a recorded post-deploy re-check of the BUG-12 (S2) fix on Render. User testing is out of scope ([PRD](prd.md) §2.3).
 
 ---
 
@@ -324,16 +324,16 @@ validation requirement is met by the scenario suite (§7.1) and the recorded acc
 | Requirement | Design | Tests | Result |
 |---|---|---|---|
 | FR-01 wallet sign-in | Tech Spec §4 API-01/02, §5.1 | TC-A05–A07, TC-E01 | **PASS** (local) |
-| FR-02/03 identity, roles, suspension | §2.2 | TC-C03–C06, TC-C33, TC-C34, TC-C37, TC-A26–A29, TC-F06, TC-E02, TC-E09 | **PASS** (local); Sepolia in part, BUG-12 fixed but not yet deployed |
+| FR-02/03 identity, roles, suspension | §2.2 | TC-C03–C06, TC-C33, TC-C34, TC-C37, TC-A26–A29, TC-F06, TC-E02, TC-E09 | **PASS** (local); Sepolia in part, BUG-12 deployed, re-check not recorded |
 | FR-04 prepare | §3, API-06, §5.2 | TC-A02, TC-A03, TC-A04 | **PASS** (local) |
-| FR-05 register | §2.3 | TC-C07–C10, TC-C35, TC-S09, TC-E03, TC-E09 | **PASS** (local and Sepolia; BUG-13 fixed, not yet deployed) |
+| FR-05 register | §2.3 | TC-C07–C10, TC-C35, TC-S09, TC-E03, TC-E09 | **PASS** (local and Sepolia; BUG-13 deployed, re-check not recorded) |
 | FR-06/07 confirm / reject | §2.3 | TC-C11, TC-C14, TC-E04 | **PASS** (local; confirm also Sepolia) |
 | FR-08 cancel | §2.3 | TC-C14, TC-C15 | **PASS** (local) |
 | FR-09/10 list / delist | §2.4 | TC-C17, TC-C18 | **PASS** (local) |
 | FR-11 fund | §2.4, §5.3 | TC-C19–C22, TC-C36, TC-S10, TC-E05 | **PASS** (local and Sepolia) |
 | FR-12 repay | §2.4 | TC-C23, TC-C24, TC-E06 | **PASS** (local and Sepolia) |
 | FR-13 default | §2.4 | TC-C26–C28, TC-E07 | **PASS** (local) |
-| FR-14 pause | §2.4, §2.6 | TC-C16, TC-C29, TC-E08 | **PASS** (local and Sepolia; BUG-13 fixed, not yet deployed) |
+| FR-14 pause | §2.4, §2.6 | TC-C16, TC-C29, TC-E08 | **PASS** (local and Sepolia; BUG-13 deployed, re-check not recorded) |
 | FR-15 indexer | §3.2 | TC-A09 | **PASS** (local) |
 | FR-17 risk | §3.3 | TC-A11 | **PASS** (local) |
 | FR-18 metrics | API-12 | TC-A12 | **PASS** (local) |
@@ -360,10 +360,10 @@ validation requirement is met by the scenario suite (§7.1) and the recorded acc
 | BUG-09 | S3 | Manual run | After an account switch two MetaMask connectors were connected (EIP-6963 discovery), so Disconnect left the wallet connected | Fixed | `ee87f08` |
 | BUG-10 | S2 | TC-F03 / TC-E02 | After a reload a dashboard's first query could go out before the session token was set (401) | Fixed | `a44ea13` |
 | BUG-11 | S3 | TC-E09 | A revert the node reported only as text showed the raw message instead of the plain one | Fixed | `a44ea13` |
-| BUG-12 | S2 | TC-E02 (deployed) | `/account` accepts only an 8-digit UEN (`frontend/src/app/account/page.tsx:31`), so a company with a 9-digit UEN such as `201912345K` cannot verify; the page's own example and the backend accept 9 digits | Fixed (not yet deployed) | `d614822`, `eee087e` |
-| BUG-13 | S3 | TC-E08, TC-E09 (deployed) | Registering an invoice to oneself, or while paused, is not checked before the wallet opens: the transaction reaches MetaMask, and confirming it would send a reverting transaction and spend gas. The contracts refuse both (`SameParty`, `EnforcedPause`) | Fixed (not yet deployed) | `d614822`, `eee087e` |
-| BUG-14 | S4 | TC-E08 (deployed) | Navigation tooltip reads "Sign in as a admin to open this" | Fixed (not yet deployed) | `d614822`, `eee087e` |
-| BUG-15 | S3 | BUG-13 fix review | `messageFor` read a decoded revert's name from `data.name`, but viem puts it in `data.errorName`, so real reverts showed "execution reverted" instead of the plain message; found by running the preflight against Sepolia | Fixed (not yet deployed) | `eee087e` |
+| BUG-12 | S2 | TC-E02 (deployed) | `/account` accepts only an 8-digit UEN (`frontend/src/app/account/page.tsx:31`), so a company with a 9-digit UEN such as `201912345K` cannot verify; the page's own example and the backend accept 9 digits | Fixed (deployed; re-check not recorded) | `d614822`, `eee087e` |
+| BUG-13 | S3 | TC-E08, TC-E09 (deployed) | Registering an invoice to oneself, or while paused, is not checked before the wallet opens: the transaction reaches MetaMask, and confirming it would send a reverting transaction and spend gas. The contracts refuse both (`SameParty`, `EnforcedPause`) | Fixed (deployed; re-check not recorded) | `d614822`, `eee087e` |
+| BUG-14 | S4 | TC-E08 (deployed) | Navigation tooltip reads "Sign in as a admin to open this" | Fixed (deployed; re-check not recorded) | `d614822`, `eee087e` |
+| BUG-15 | S3 | BUG-13 fix review | `messageFor` read a decoded revert's name from `data.name`, but viem puts it in `data.errorName`, so real reverts showed "execution reverted" instead of the plain message; found by running the preflight against Sepolia | Fixed (deployed; re-check not recorded) | `eee087e` |
 
 ### 9.2 Known limitations (design-level, from PRD §8 and Tech Spec §8)
 
@@ -380,6 +380,8 @@ validation requirement is met by the scenario suite (§7.1) and the recorded acc
 Not signed off. To be completed after P4 against the exit criteria in §1.3, with the commit hash, date and verdict.
 
 ## 11. Change Log
+
+- **2026-12-15**: BUG-12–BUG-15 deployment status updated to reflect the completed Render deploy; no measured result cell or Sign-off status was altered because post-deploy re-checks and the Sepolia scenario suite remain unrecorded.
 
 - **2026-12-13**: User testing (TC-U01) retired and M-04/M-06 marked out of scope, following the scope decision in
   PRD §2.3; §1.1 scope, §2 summary and verdict aligned. No measured result changed.

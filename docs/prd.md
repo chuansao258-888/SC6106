@@ -1,6 +1,6 @@
 # InvoiceChain — Product Requirements
 
-Status: IN REVIEW (2026-12-13). Supersedes [`archive/requirements.md`](archive/requirements.md).
+Status: DONE (2026-12-15). Supersedes [`archive/requirements.md`](archive/requirements.md).
 
 > SC6106 Enterprise Financial DApp. This document owns the goal (`G-`), metric (`M-`), functional (`FR-`),
 > non-functional (`NFR-`), security (`SR-`) and usability (`UR-`) IDs. The [Tech Spec](tech-spec.md) says how
@@ -355,3 +355,4 @@ Kept for a later release; not used in this one (§2.3).
   page says no document is attached.
 - **2026-12-13 (user)**: Participants verify their identity once (automatic check) and choose their own roles
   (FR-02); supplier and buyer need a company identity. Admins no longer assign roles; they suspend and pause (FR-03).
+- **2026-12-15**: Status → DONE for final project closeout (implementation deployed on Sepolia + Render, presentation and demo completed).

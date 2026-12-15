@@ -1,6 +1,6 @@
 # Plans
 
-Status: IN REVIEW (2026-12-12)
+Status: DONE (2026-12-15)
 
 | Plan | Purpose | Status |
 |---|---|---|

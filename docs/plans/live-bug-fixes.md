@@ -1,6 +1,6 @@
 # Live Bug Fixes (BUG-12 – BUG-14)
 
-Status: DONE (2026-12-13) — implemented by Qwen Code, accepted by the orchestrator at `eee087e`; not yet deployed
+Status: DONE (2026-12-15) — implemented by Qwen Code, accepted by the orchestrator at `eee087e`, and deployed on Render
 
 > Medium-tier ruling for the three defects the Sepolia acceptance pass found
 > ([acceptance-sepolia-run.md](../acceptance-sepolia-run.md)). Defect IDs belong to the

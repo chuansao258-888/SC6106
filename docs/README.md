@@ -1,12 +1,12 @@
 # Documentation
 
-Status: IN REVIEW (2026-12-13)
+Status: DONE (2026-12-15)
 
 | Document | Purpose | Status |
 |---|---|---|
-| [prd.md](prd.md) | What and why: problem evidence, goals and metrics, roles, requirements, pages | IN REVIEW |
-| [tech-spec.md](tech-spec.md) | How: architecture, contracts, data model, API, sequences, threat model, ADRs | IN REVIEW |
-| [test-report.md](test-report.md) | Evidence: test plan, results, gas, security, scenarios, traceability, sign-off | PLANNED |
+| [prd.md](prd.md) | What and why: problem evidence, goals and metrics, roles, requirements, pages | DONE |
+| [tech-spec.md](tech-spec.md) | How: architecture, contracts, data model, API, sequences, threat model, ADRs | IMPLEMENTED |
+| [test-report.md](test-report.md) | Evidence: test plan, results, gas, security, scenarios, traceability, sign-off | IN REVIEW |
 | [developer-guide.md](developer-guide.md) | Build: architecture, contracts, flows, local setup, testing, deployment (moved from the root README) | DONE |
 | [user-manual.md](user-manual.md) | Usage: setup, then step-by-step guides for supplier, buyer, financier and admin | DONE |
 | [acceptance-wallet-run.md](acceptance-wallet-run.md) | Evidence: one live acceptance pass driven through a real MetaMask wallet on the local stack | DONE |
